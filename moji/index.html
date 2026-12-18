@@ -176,7 +176,9 @@ const $ = s => document.querySelector(s);
 
 /* ---- 声 ---- */
 /* say(文, "en") で英語の声。keep=true なら前の読み上げを止めずに続けて読む */
+let saySeqNo = 0;   // 新しく読み始めたら、待っている続きの読み上げを取り消すための番号
 function say(t, lang = "ja", keep = false) {
+  if (!keep) saySeqNo++;
   if (!("speechSynthesis" in window)) return;
   if (window.Sound && !Sound.on) return;   // 🔇のときは声も出さない
   try {
@@ -188,7 +190,21 @@ function say(t, lang = "ja", keep = false) {
     u.pitch = v && Voice.isLow(v) ? 1.5 : 1.2;
     speechSynthesis.speak(u);
     if (window.Sound) Sound.duck(400 + t.length * 180);
+    return u;
   } catch (e) {}
+}
+/* 順に読む。parts は [文, 言語, つぎまでの間（ミリ秒）] の並び */
+function saySeq(parts) {
+  let i = 0, my = 0;
+  const next = () => {
+    if (i > 0 && my !== saySeqNo) return;
+    if (i >= parts.length) return;
+    const [t, lang, gap] = parts[i];
+    const u = say(t, lang, i > 0);
+    if (i++ === 0) my = saySeqNo;
+    if (u) u.onend = () => setTimeout(next, gap || 0);
+  };
+  next();
 }
 
 /* ---- 進み具合（この端末だけ） ---- */
@@ -201,7 +217,15 @@ function markDone(ch) { done[dkey(ch)] = 1; try { localStorage.setItem(KEY, JSON
 /* ---- 一覧 ---- */
 function intro(c) { const w = D[c].word; return mode === "num" ? w : (w === c ? c : `${c}。${w}の ${c}`); }
 /* アルファベットは英語の声で「A. apple」と読む */
-function sayIntro(c) { if (mode === "abc") { const w = D[c].word; say(w === c ? c : `${c}. ${w}`, "en"); } else say(intro(c)); }
+/* アルファベットの名前の読み方（1文字だけだと「ズ」のように音で読まれることがあるため、つづりで渡す） */
+const LETTER_NAME = { a: "A", b: "bee", c: "see", d: "dee", e: "ee", f: "eff", g: "gee", h: "aitch", i: "eye", j: "jay",
+  k: "kay", l: "ell", m: "em", n: "en", o: "oh", p: "pee", q: "cue", r: "are", s: "ess", t: "tee", u: "you",
+  v: "vee", w: "double you", x: "ex", y: "why", z: "zee" };
+function abcParts(c) {
+  const w = D[c].word, name = LETTER_NAME[c.toLowerCase()];
+  return w === c ? [[name, "en"]] : [[name, "en", 700], [w, "en"]];
+}
+function sayIntro(c) { if (mode === "abc") saySeq(abcParts(c)); else say(intro(c)); }
 function setMode(m) {
   mode = m; D = ALL[m]; ORDER = ORDERS[m];
   $("#list-title").textContent = TITLES[m];
@@ -429,8 +453,7 @@ function showClear() {
     if (d.img) { pic.style.display = "block"; pic.src = `img/${d.img}.webp`; $("#clear-word").innerHTML = `<b>${word.charAt(0)}</b>${word.slice(1)}`; }
     else { big.style.display = "block"; big.textContent = ch; $("#clear-word").innerHTML = ""; }
     $("#clear").classList.add("on");
-    say("できたね！");
-    say(d.img ? `${ch}. ${w}` : ch, "en", true);
+    saySeq([["できたね！", "ja", 300], ...abcParts(ch)]);
     return;
   }
   if (!d.img) {
