@@ -63,7 +63,7 @@
   .board-wrap { position: relative; width: min(92vw, 62vh, 560px); aspect-ratio: 1; margin-top: 6px; }
   .board { width: 100%; height: 100%; background: #fff; border-radius: 28px; box-shadow: 0 6px 0 #efd9d9; touch-action: none; display: block; }
   .tools { display: flex; gap: 12px; margin-top: 18px; }
-  .guide { position: fixed; right: 8px; bottom: 4px; width: 110px; pointer-events: none; z-index: 2; }
+  .guide { position: fixed; right: 8px; bottom: 4px; width: 150px; pointer-events: none; z-index: 2; }
   @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
   .shake { animation: shake .35s; }
 
@@ -87,19 +87,24 @@
     .mode { width: 30vw; padding: 12px 4px; font-size: 16px; }
     .mode b { font-size: 52px; }
     .tools { gap: 8px; }
-    .guide { width: 76px; }
+    .guide { width: 108px; }
     .cell { font-size: 26px; border-radius: 14px; }
     .clear .bigch { font-size: 130px; }
   }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  .apps-btn { position: absolute; top: 16px; left: 16px; z-index: 5; background: #fff; color: #3b3a36; text-decoration: none;
+    border-radius: 999px; padding: 9px 15px; font-size: 16px; font-weight: bold; box-shadow: 0 3px 0 #e4dccb; white-space: nowrap; }
+  .apps-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #e4dccb; }
+  .apps-btn[hidden] { display: none; }
 </style>
 </head>
 <body>
 
 <section id="s-home" class="screen on">
+  <a class="apps-btn" id="to-apps" href="../" hidden>← アプリえらび</a>
   <button class="sound-btn home-snd" id="snd-home"></button>
-  <div class="head" style="flex-direction:column;margin-top:24px">
-    <img src="img/panda-wave.webp" alt="" style="width:150px">
+  <div class="head" style="flex-direction:column;margin-top:44px">
+    <img src="img/chara-wave.webp" alt="" style="width:150px">
     <h1>もじ なぞり</h1>
     <p>なにを かく？</p>
   </div>
@@ -135,7 +140,7 @@
     <button class="pill" id="redo">↺ さいしょから</button>
     <button class="pill" id="speak">🔊</button>
   </div>
-  <img class="guide" id="guide" src="img/panda-peek.webp" alt="">
+  <img class="guide" id="guide" src="img/chara-peek.webp" alt="">
 </section>
 
 <div class="clear" id="clear">
@@ -143,7 +148,7 @@
   <div class="bigch" id="clear-big"></div>
   <div class="apples" id="clear-apples"></div>
   <div class="word" id="clear-word"></div>
-  <img class="panda" src="img/panda-hug.webp" alt="">
+  <img class="panda" src="img/chara-cheer.webp" alt="">
   <div class="row">
     <button class="pill" id="again">もういちど</button>
     <button class="main" id="next">つぎの もじ →</button>
@@ -433,6 +438,13 @@ $("#speak").onclick = () => say(intro(ch));
 $("#again").onclick = () => { $("#clear").classList.remove("on"); resetChar(); };
 $("#next").onclick = () => { $("#clear").classList.remove("on"); openChar(nextChar()); };
 
+}
+
+// GitHub Pages（/kids/ の下）で開いたときだけ、アプリえらびへ戻るボタンを出す
+if (/\/kids\/(kazu|moji)\//.test(location.pathname)) {
+  const a = document.getElementById("to-apps");
+  a.hidden = false;
+  a.addEventListener("click", () => { try { Sound.play("tap"); } catch (e) {} });
 }
 </script>
 </body>

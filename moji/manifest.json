@@ -2,7 +2,7 @@
  "name": "もじ なぞり",
  "short_name": "もじなぞり",
  "start_url": "./",
- "scope": "./",
+ "scope": "../",
  "display": "standalone",
  "background_color": "#ffffff",
  "theme_color": "#ffe2ea",

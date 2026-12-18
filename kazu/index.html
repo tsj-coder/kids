@@ -115,7 +115,7 @@
   .home-panda { width: 170px; margin-top: 10px; animation: sway 3s ease-in-out infinite; transform-origin: 50% 100%; }
   @keyframes sway { 50% { transform: rotate(-4deg); } }
   .age-btn img { height: 56px; display: block; margin: 0 auto 8px; }
-  .guide { position: fixed; right: 10px; bottom: 6px; width: 120px; pointer-events: none; z-index: 3; transition: transform .2s; }
+  .guide { position: fixed; right: 10px; bottom: 6px; width: 170px; pointer-events: none; z-index: 3; transition: transform .2s; }
   .guide.ng { animation: shake .35s; }
   .bubble { position: fixed; right: 120px; bottom: 96px; background: #fff; border-radius: 18px; padding: 8px 14px; font-size: 18px; font-weight: bold; box-shadow: 0 3px 0 #e4dccb; z-index: 3; display: none; }
   .bubble.on { display: block; animation: pop .3s ease-out; }
@@ -148,20 +148,25 @@
     .speak, .sound-btn { width: 44px; height: 44px; font-size: 20px; }
     .back { padding: 8px 12px; font-size: 16px; white-space: nowrap; }
     .choice { min-width: 0; width: 42vw; min-height: 96px; font-size: 40px; }
-    .guide { width: 76px; }
-    .bubble { right: 76px; bottom: 64px; }
+    .guide { width: 116px; }
+    .bubble { right: 100px; bottom: 70px; }
     h1 { font-size: 28px; }
-    .home-panda { width: 130px; }
+    .home-panda { width: 130px; margin-top: 46px; }
     .age-btn { width: 78vw; padding: 18px 10px; }
   }
   .note { margin-top: auto; padding-top: 30px; font-size: 13px; color: var(--sub); text-align: center; }
+  .apps-btn { position: absolute; top: 16px; left: 16px; z-index: 5; background: #fff; color: #3b3a36; text-decoration: none;
+    border-radius: 999px; padding: 9px 15px; font-size: 16px; font-weight: bold; box-shadow: 0 3px 0 #e4dccb; white-space: nowrap; }
+  .apps-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #e4dccb; }
+  .apps-btn[hidden] { display: none; }
 </style>
 </head>
 <body>
 
 <!-- 年齢えらび -->
 <section id="s-home" class="screen on">
-  <img class="home-panda" src="img/panda-wave.webp" alt="">
+  <a class="apps-btn" id="to-apps" href="../" hidden>← アプリえらび</a>
+  <img class="home-panda" src="img/chara-wave.webp" alt="">
   <h1>かずブロック</h1>
   <p class="lead">だれが あそぶ？</p>
   <button class="sound-btn" id="snd-home"></button>
@@ -195,12 +200,12 @@
     <div class="choices" id="choices"></div>
   </div>
   <div class="bubble" id="bubble"></div>
-  <img class="guide" id="guide" src="img/panda-peek.webp" alt="">
+  <img class="guide" id="guide" src="img/chara-peek.webp" alt="">
 </section>
 
 <!-- できた -->
 <section id="s-done" class="screen">
-  <img class="done-panda" src="img/panda-sit.webp" alt="">
+  <img class="done-panda" src="img/chara-sit.webp" alt="">
   <div class="big-star" id="done-star">⭐</div>
   <div class="result" id="done-text"></div>
   <div>
@@ -209,7 +214,7 @@
   </div>
 </section>
 
-<div class="hanamaru" id="hanamaru"><img src="img/panda-hug.webp" alt=""><b>せいかい！</b></div>
+<div class="hanamaru" id="hanamaru"><img src="img/chara-cheer.webp" alt=""><b>せいかい！</b></div>
 <div class="grass"></div>
 
 <script src="sound.js"></script>
@@ -577,6 +582,13 @@ $("#age6-icon").appendChild(Object.assign(blocks(3, { size: 18, colorOf: 3 }), {
 
 // iOSは最初のタップまで声の一覧が空なので、読み込みを促しておく
 if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
+
+// GitHub Pages（/kids/ の下）で開いたときだけ、アプリえらびへ戻るボタンを出す
+if (/\/kids\/(kazu|moji)\//.test(location.pathname)) {
+  const a = document.getElementById("to-apps");
+  a.hidden = false;
+  a.addEventListener("click", () => { try { Sound.play("tap"); } catch (e) {} });
+}
 </script>
 </body>
 </html>
