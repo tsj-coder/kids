@@ -254,10 +254,12 @@ const KANA = ["ぜろ","いち","に","さん","よん","ご","ろく","なな",
 
 function say(text) {
   if (!("speechSynthesis" in window)) return;
+  if (window.Sound && !Sound.on) return;   // 🔇のときは声も出さない
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = "ja-JP"; u.rate = 0.9; u.pitch = 1.15;
-  const v = speechSynthesis.getVoices().find(v => v.lang.startsWith("ja"));
+  u.lang = "ja-JP"; u.rate = 0.9;
+  const v = window.Voice && Voice.pick("ja");
+  u.pitch = v && Voice.isLow(v) ? 1.5 : 1.2;
   if (v) u.voice = v;
   speechSynthesis.speak(u);
   if (window.Sound) Sound.duck(400 + text.length * 180);

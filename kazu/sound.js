@@ -97,6 +97,7 @@
 
   function setOn(v) {
     on = v;
+    if (!v) { try { speechSynthesis.cancel(); } catch (e) {} }   // 消したら、読み上げも止める
     try { localStorage.setItem(KEY, v ? "1" : "0"); } catch (e) {}
     if (ensure()) master.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, 0.05);
     if (v) startBgm(); else stopBgm();
@@ -142,4 +143,32 @@
     } catch (e) {}
   }
   window.Haptic = { buzz };
+})();
+
+/* ---- 読み上げの声えらび ----
+   端末に入っている声のうち、高めの声（女性の声）を選ぶ。低い声（男性の声）は、ほかに無いときだけ使う。
+   iPhone・iPad：Kyoko・O-ren（日本語）、Samantha・Karen など（英語）。Android：Google の声のうち女性の型。 */
+(() => {
+  const HIGH = {
+    ja: /Kyoko|O-?ren|Haruka|Nanami|Ayumi|Sayaka|Mizuki|Google 日本語|ja-jp-x-(htm|jab)|female|女性/i,
+    en: /Samantha|Karen|Moira|Tessa|Serena|Ava|Allison|Susan|Victoria|Zira|Aria|Jenny|Google US English|Google UK English Female|en-us-x-(sfg|tpc|iob)|female/i,
+  };
+  const LOW = /Otoya|Hattori|Ichiro|Keita|Daichi|Daniel|Alex|Fred|Aaron|Arthur|Rishi|Gordon|Tom|Oliver|Ralph|David|Mark|Guy|Male|男性|ja-jp-x-(jac|jad)|en-us-x-(iol|iom|tpd)/i;
+  let cache = {};
+  function pick(lang) {
+    if (!("speechSynthesis" in window)) return null;
+    if (cache[lang]) return cache[lang];
+    const all = speechSynthesis.getVoices().filter(v => v.lang.replace("_", "-").toLowerCase().startsWith(lang));
+    if (!all.length) return null;
+    const v = all.find(v => HIGH[lang] && HIGH[lang].test(v.name + " " + v.voiceURI))
+      || all.find(v => !LOW.test(v.name + " " + v.voiceURI))
+      || all[0];
+    return (cache[lang] = v);
+  }
+  function isLow(v) { return !!v && LOW.test(v.name + " " + v.voiceURI); }
+  if ("speechSynthesis" in window) {
+    speechSynthesis.getVoices();
+    speechSynthesis.addEventListener?.("voiceschanged", () => { cache = {}; });
+  }
+  window.Voice = { pick, isLow };
 })();

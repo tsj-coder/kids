@@ -83,8 +83,8 @@
     .pill { padding: 8px 12px; font-size: 16px; }
     .sound-btn { width: 40px; height: 40px; font-size: 18px; }
     .steps { gap: 5px; } .steps i { width: 13px; height: 13px; }
-    .modes { gap: 10px; flex-wrap: nowrap; }
-    .mode { width: 30vw; padding: 12px 4px; font-size: 16px; }
+    .modes { gap: 12px; }
+    .mode { width: 40vw; padding: 10px 4px; font-size: 16px; }
     .mode b { font-size: 52px; }
     .tools { gap: 8px; }
     .guide { width: 108px; }
@@ -112,8 +112,9 @@
     <button class="mode" data-mode="hira"><b>あ</b>ひらがな</button>
     <button class="mode" data-mode="kata"><b>ア</b>カタカナ</button>
     <button class="mode" data-mode="num"><b>1</b>すうじ</button>
+    <button class="mode" data-mode="abc"><b>Aa</b>ABC</button>
   </div>
-  <p class="credit">試作版。ひらがな・カタカナの書き順の線は <a href="https://kanjivg.tagaini.net/">KanjiVG</a>（CC BY-SA 3.0、Ulrich Apel）を使っています。<br>BGMと効果音はこのアプリの中で作っています。</p>
+  <p class="credit">試作版。ひらがな・カタカナの書き順の線は <a href="https://kanjivg.tagaini.net/">KanjiVG</a>（CC BY-SA 3.0、Ulrich Apel）を使っています。<br>BGMと効果音はこのアプリの中で作っています。読み上げは端末の声を使います。</p>
 </section>
 
 <section id="s-list" class="screen">
@@ -165,22 +166,26 @@ const ORDERS = {
   hira: "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもや_ゆ_よらりるれろわ___を".split("").concat(["ん"]),
   kata: "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤ_ユ_ヨラリルレロワ___ヲ".split("").concat(["ン"]),
   num: "0123456789".split(""),
+  abc: "ABCDEFGHIJKLMNOPQRSTUVWXYZ____abcdefghijklmnopqrstuvwxyz".split(""),
 };
-const TITLES = { hira: "ひらがな", kata: "カタカナ", num: "すうじ" };
+const TITLES = { hira: "ひらがな", kata: "カタカナ", num: "すうじ", abc: "アルファベット" };
 let mode = "hira", D = ALL.hira, ORDER = ORDERS.hira;
 const TOL = 13;          // 線からどれだけ離れてよいか（109マス中）
 const NS = "http://www.w3.org/2000/svg";
 const $ = s => document.querySelector(s);
 
 /* ---- 声 ---- */
-function say(t) {
+/* say(文, "en") で英語の声。keep=true なら前の読み上げを止めずに続けて読む */
+function say(t, lang = "ja", keep = false) {
   if (!("speechSynthesis" in window)) return;
+  if (window.Sound && !Sound.on) return;   // 🔇のときは声も出さない
   try {
-    speechSynthesis.cancel();
+    if (!keep) speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(t);
-    u.lang = "ja-JP"; u.rate = 0.9; u.pitch = 1.15;
-    const v = speechSynthesis.getVoices().find(v => v.lang.startsWith("ja"));
+    u.lang = lang === "en" ? "en-US" : "ja-JP"; u.rate = lang === "en" ? 0.8 : 0.9;
+    const v = window.Voice && Voice.pick(lang);
     if (v) u.voice = v;
+    u.pitch = v && Voice.isLow(v) ? 1.5 : 1.2;
     speechSynthesis.speak(u);
     if (window.Sound) Sound.duck(400 + t.length * 180);
   } catch (e) {}
@@ -195,6 +200,8 @@ function markDone(ch) { done[dkey(ch)] = 1; try { localStorage.setItem(KEY, JSON
 
 /* ---- 一覧 ---- */
 function intro(c) { const w = D[c].word; return mode === "num" ? w : (w === c ? c : `${c}。${w}の ${c}`); }
+/* アルファベットは英語の声で「A. apple」と読む */
+function sayIntro(c) { if (mode === "abc") { const w = D[c].word; say(w === c ? c : `${c}. ${w}`, "en"); } else say(intro(c)); }
 function setMode(m) {
   mode = m; D = ALL[m]; ORDER = ORDERS[m];
   $("#list-title").textContent = TITLES[m];
@@ -223,7 +230,11 @@ function openChar(c) {
   ch = c; cur = 0; prog = 0; demoing = false;
   board.innerHTML = "";
   // マス目（十字の点線）
-  board.append(
+  if (mode === "abc") {
+    // 英語のノートの4本線（3本目がベースライン）
+    [[16, 0], [42, 1], [80, 0], [101, 1]].forEach(([y, dash], i) => board.append(
+      el("line", { x1: 4, y1: y, x2: 105, y2: y, stroke: i === 2 ? "#e9a9b8" : "#f3d5dc", "stroke-width": i === 2 ? 1.2 : 0.8, ...(dash ? { "stroke-dasharray": "3 3" } : {}) })));
+  } else board.append(
     el("line", { x1: 54.5, y1: 6, x2: 54.5, y2: 103, stroke: "#f3d5dc", "stroke-width": 0.8, "stroke-dasharray": "3 3" }),
     el("line", { x1: 6, y1: 54.5, x2: 103, y2: 54.5, stroke: "#f3d5dc", "stroke-width": 0.8, "stroke-dasharray": "3 3" }));
   const gBase = el("g", {}), gDone = el("g", {}), gInk = el("g", {}), gMark = el("g", {});
@@ -245,7 +256,7 @@ function openChar(c) {
   renderSteps();
   show("s-trace");
   setMsg(`「${c}」を かこう`);
-  say(intro(c));
+  sayIntro(c);
   startHint();
 }
 
@@ -413,6 +424,15 @@ function showClear() {
     say(`できたね！ ${w}`);
     return;
   }
+  if (mode === "abc") {
+    const word = ch === ch.toUpperCase() ? w.charAt(0).toUpperCase() + w.slice(1) : w;
+    if (d.img) { pic.style.display = "block"; pic.src = `img/${d.img}.webp`; $("#clear-word").innerHTML = `<b>${word.charAt(0)}</b>${word.slice(1)}`; }
+    else { big.style.display = "block"; big.textContent = ch; $("#clear-word").innerHTML = ""; }
+    $("#clear").classList.add("on");
+    say("できたね！");
+    say(d.img ? `${ch}. ${w}` : ch, "en", true);
+    return;
+  }
   if (!d.img) {
     big.style.display = "block"; big.textContent = ch;
     $("#clear-word").innerHTML = "";
@@ -434,7 +454,7 @@ $("#back").onclick = () => { demoing = false; cancelAnimationFrame(animId); rend
 $("#next-top").onclick = () => openChar(nextChar());
 $("#demo").onclick = demo;
 $("#redo").onclick = () => { demoing = false; resetChar(); };
-$("#speak").onclick = () => say(intro(ch));
+$("#speak").onclick = () => sayIntro(ch);
 $("#again").onclick = () => { $("#clear").classList.remove("on"); resetChar(); };
 $("#next").onclick = () => { $("#clear").classList.remove("on"); openChar(nextChar()); };
 
