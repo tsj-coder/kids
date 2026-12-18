@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="かずブロック">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>かずブロック（試作）</title>
+<meta name="claude:search" content="3歳と6歳の子ども向けの算数あそびアプリの試作。話を選ぶと、色つきのブロックを数える・くらべる・あわせる・わけるといった問題が5問ずつ出て、タップで答え、音声で読み上げる。正解すると花丸と星がもらえる、やさしい色の知育クイズ。">
+
+<style>
+  :root {
+    --bg: #fdf8ef; --ink: #3b3a36; --sub: #8a857a; --card: #ffffff;
+    --ok: #4caf7a; --ng: #e57373; --accent: #5b8def;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: linear-gradient(#cfeeff 0%, #e9f8ff 55%, #fdf8ef 100%) fixed; color: var(--ink);
+    min-height: 100%;
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Rounded Mplus 1c", sans-serif;
+    user-select: none; -webkit-user-select: none;
+  }
+  .screen { display: none; min-height: 100%; padding: 20px; flex-direction: column; align-items: center; }
+  .screen.on { display: flex; }
+  h1 { font-size: 34px; margin: 24px 0 8px; letter-spacing: 2px; }
+  .lead { color: var(--sub); margin: 0 0 28px; font-size: 16px; }
+  button { font-family: inherit; color: inherit; border: none; cursor: pointer; }
+
+  /* 年齢えらび */
+  .age-row { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
+  .age-btn {
+    width: 220px; padding: 26px 10px; border-radius: 28px; background: var(--card);
+    box-shadow: 0 6px 0 #e4dccb; font-size: 26px; font-weight: bold;
+  }
+  .age-btn small { display: block; font-size: 15px; color: var(--sub); font-weight: normal; margin-top: 8px; }
+  .age-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #e4dccb; }
+
+  /* 話の一覧 */
+  .topbar { width: 100%; max-width: 900px; display: flex; align-items: center; justify-content: space-between; }
+  .back { background: var(--card); border-radius: 18px; padding: 10px 18px; font-size: 18px; box-shadow: 0 3px 0 #e4dccb; }
+  .ep-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; width: 100%; max-width: 900px; margin-top: 18px; }
+  .ep {
+    background: var(--card); border-radius: 24px; padding: 18px; text-align: left;
+    box-shadow: 0 5px 0 #e4dccb; display: flex; gap: 14px; align-items: center;
+  }
+  .ep:active { transform: translateY(3px); box-shadow: 0 2px 0 #e4dccb; }
+  .ep .no { font-size: 14px; color: var(--sub); }
+  .ep .ttl { font-size: 22px; font-weight: bold; margin: 2px 0 4px; }
+  .ep .stars { font-size: 18px; letter-spacing: 1px; }
+  .ep .thumb { flex: 0 0 auto; }
+
+  /* 問題 */
+  .qwrap { width: 100%; max-width: 900px; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; padding-bottom: 60px; }
+  #s-quiz { height: 100vh; height: 100dvh; }
+  .progress { display: flex; gap: 8px; margin: 6px 0 10px; }
+  .progress i { width: 16px; height: 16px; border-radius: 50%; background: #e4dccb; }
+  .progress i.done { background: var(--ok); }
+  .progress i.now { background: var(--accent); }
+  .qtext { font-size: 30px; font-weight: bold; text-align: center; margin: 8px 0 4px; min-height: 44px; display: flex; align-items: center; gap: 12px; }
+  .speak { background: var(--card); border-radius: 50%; width: 52px; height: 52px; font-size: 26px; box-shadow: 0 3px 0 #e4dccb; flex: 0 0 auto; }
+  .visual { min-height: 230px; display: flex; align-items: flex-end; justify-content: center; gap: 36px; margin: 10px 0 18px; flex-wrap: wrap; }
+  .visual .op { font-size: 54px; font-weight: bold; align-self: center; color: var(--sub); }
+  .choices { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+  .choice {
+    min-width: 130px; min-height: 120px; padding: 12px 18px; border-radius: 26px; background: var(--card);
+    box-shadow: 0 6px 0 #e4dccb; font-size: 48px; font-weight: bold;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px;
+  }
+  .choice:active { transform: translateY(4px); box-shadow: 0 2px 0 #e4dccb; }
+  .choice.ok { background: #dff3e7; box-shadow: 0 6px 0 #a9d9bb; }
+  .choice.ng { background: #fbe1e1; box-shadow: 0 6px 0 #efb5b5; animation: shake .35s; }
+  .choice .dots { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; max-width: 110px; }
+  .choice .dots b { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); opacity: .7; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+
+  /* ブロック */
+  .stack { display: inline-flex; flex-direction: column-reverse; align-items: center; }
+  .grid10 { display: inline-grid; grid-template-columns: repeat(5, auto); gap: 0; }
+  .blk {
+    width: var(--s, 46px); height: var(--s, 46px); border-radius: 8px; position: relative;
+    border: 3px solid rgba(0,0,0,.12); margin: 1px;
+  }
+  .blk.tapable { cursor: pointer; }
+  .blk.lit { filter: brightness(1.15); outline: 4px solid #fff; box-shadow: 0 0 0 7px var(--accent); }
+  .blk {
+    background-image: linear-gradient(160deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 45%);
+    border-radius: 28%; border: 3px solid rgba(0,0,0,.14);
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,.08);
+  }
+  .blk.ghost { background-image: none; box-shadow: none; }
+  .blk .face { position: absolute; inset: 0; }
+  .blk .face .eye { position: absolute; top: 30%; width: 16%; height: 24%; background: #2f2f2f; border-radius: 50%; }
+  .blk .face .eye::after { content: ""; position: absolute; top: 15%; left: 20%; width: 40%; height: 35%; background: #fff; border-radius: 50%; }
+  .blk .face .eye.l { left: 24%; } .blk .face .eye.r { right: 24%; }
+  .blk .face .mouth { position: absolute; top: 58%; left: 50%; width: 22%; height: 13%; transform: translateX(-50%); border: 2px solid #2f2f2f; border-top: none; border-radius: 0 0 50% 50% / 0 0 100% 100%; }
+  .blk .face .cheek { position: absolute; top: 56%; width: 14%; height: 10%; background: #ff8fa3; opacity: .55; border-radius: 50%; }
+  .blk .face .cheek.l { left: 10%; } .blk .face .cheek.r { right: 10%; }
+
+  /* 絵（3さい用） */
+  .pics { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px; max-width: calc(var(--s, 70px) * 5 + 30px); }
+  .pic { width: var(--s, 70px); height: var(--s, 70px); display: flex; align-items: flex-end; justify-content: center; position: relative; border-radius: 16px; }
+  .pic img { max-width: 100%; max-height: 100%; pointer-events: none; }
+  .pic.tapable { cursor: pointer; }
+  .pic.lit { background: rgba(91,141,239,.18); box-shadow: 0 0 0 4px var(--accent); }
+  .pic.lit img { animation: hop .35s; }
+  .pic .num { position: absolute; top: -26px; left: 50%; transform: translateX(-50%); font-size: 22px; font-weight: bold; color: var(--accent); }
+  @keyframes hop { 50% { transform: translateY(-12px); } }
+
+  /* パンダ */
+  .home-panda { width: 170px; margin-top: 10px; animation: sway 3s ease-in-out infinite; transform-origin: 50% 100%; }
+  @keyframes sway { 50% { transform: rotate(-4deg); } }
+  .age-btn img { height: 56px; display: block; margin: 0 auto 8px; }
+  .guide { position: fixed; right: 10px; bottom: 6px; width: 120px; pointer-events: none; z-index: 3; transition: transform .2s; }
+  .guide.ng { animation: shake .35s; }
+  .bubble { position: fixed; right: 120px; bottom: 96px; background: #fff; border-radius: 18px; padding: 8px 14px; font-size: 18px; font-weight: bold; box-shadow: 0 3px 0 #e4dccb; z-index: 3; display: none; }
+  .bubble.on { display: block; animation: pop .3s ease-out; }
+  .grass { position: fixed; left: 0; right: 0; bottom: 0; height: 46px; background: #a9dc8e; border-top: 6px solid #93cf76; border-radius: 50% 50% 0 0 / 22px 22px 0 0; z-index: 0; pointer-events: none; }
+  .screen { position: relative; z-index: 1; padding-bottom: 80px; }
+  .done-panda { width: 190px; margin-top: 10px; }
+  .blk .num { position: absolute; top: -26px; left: 50%; transform: translateX(-50%); font-size: 20px; font-weight: bold; color: var(--accent); }
+  .ghost { opacity: .25; border-style: dashed; }
+  .label-under { text-align: center; font-size: 22px; font-weight: bold; margin-top: 6px; color: var(--sub); }
+  .group { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+  .group.pick { cursor: pointer; padding: 14px 18px; min-width: 90px; border-radius: 22px; background: var(--card); box-shadow: 0 5px 0 #e4dccb; }
+  .group.pick.ok { background: #dff3e7; }
+  .group.pick.ng { background: #fbe1e1; animation: shake .35s; }
+
+  /* できた画面 */
+  .big-star { font-size: 90px; margin: 30px 0 10px; animation: pop .6s ease-out; }
+  @keyframes pop { 0% { transform: scale(.3); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+  .result { font-size: 30px; font-weight: bold; margin: 6px 0 26px; }
+  .main-btn { background: var(--accent); color: #fff; border-radius: 24px; padding: 18px 40px; font-size: 24px; font-weight: bold; box-shadow: 0 5px 0 #3f6dc4; margin: 8px; }
+  .sub-btn { background: var(--card); border-radius: 24px; padding: 18px 34px; font-size: 22px; box-shadow: 0 5px 0 #e4dccb; margin: 8px; }
+  .hanamaru { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; z-index: 5; background: rgba(255,255,255,.55); }
+  .hanamaru img { width: 210px; }
+  .hanamaru b { font-size: 46px; color: #e2556f; margin-top: 4px; text-shadow: 0 3px 0 #fff; }
+  .hanamaru.on { display: flex; }
+  .hanamaru.on > * { animation: pop .45s ease-out; }
+  .sound-btn { background: var(--card); border-radius: 50%; width: 52px; height: 52px; font-size: 24px; box-shadow: 0 3px 0 #e4dccb; flex: 0 0 auto; }
+  #snd-home { position: absolute; top: 16px; right: 16px; }
+  @media (max-width: 520px) {
+    .qtext { font-size: 22px; gap: 8px; }
+    .speak, .sound-btn { width: 44px; height: 44px; font-size: 20px; }
+    .back { padding: 8px 12px; font-size: 16px; white-space: nowrap; }
+    .choice { min-width: 0; width: 42vw; min-height: 96px; font-size: 40px; }
+    .guide { width: 76px; }
+    .bubble { right: 76px; bottom: 64px; }
+    h1 { font-size: 28px; }
+    .home-panda { width: 130px; }
+    .age-btn { width: 78vw; padding: 18px 10px; }
+  }
+  .note { margin-top: auto; padding-top: 30px; font-size: 13px; color: var(--sub); text-align: center; }
+</style>
+</head>
+<body>
+
+<!-- 年齢えらび -->
+<section id="s-home" class="screen on">
+  <img class="home-panda" src="img/panda-wave.webp" alt="">
+  <h1>かずブロック</h1>
+  <p class="lead">だれが あそぶ？</p>
+  <button class="sound-btn" id="snd-home"></button>
+  <div class="age-row">
+    <button class="age-btn" data-age="3"><img src="img/ichigo.webp" alt="">3さい<small>かぞえる・くらべる（5まで）</small></button>
+    <button class="age-btn" data-age="6"><span id="age6-icon"></span>6さい<small>あわせる・わける・たしざん（10まで）</small></button>
+  </div>
+  <p class="note">試作版：問題は各話の算数のテーマに合わせて自動で作っています。<br>キャラクターはオリジナルです。</p>
+</section>
+
+<!-- 話の一覧 -->
+<section id="s-list" class="screen">
+  <div class="topbar">
+    <button class="back" id="list-back">← もどる</button>
+    <div id="list-title" style="font-size:22px;font-weight:bold"></div>
+    <button class="sound-btn" id="snd-list"></button>
+  </div>
+  <div class="ep-grid" id="ep-grid"></div>
+</section>
+
+<!-- 問題 -->
+<section id="s-quiz" class="screen">
+  <div class="topbar">
+    <button class="back" id="quiz-back">← やめる</button>
+    <div class="progress" id="progress"></div>
+    <button class="sound-btn" id="snd-quiz"></button>
+  </div>
+  <div class="qwrap">
+    <div class="qtext"><button class="speak" id="speak">🔊</button><span id="qtext"></span></div>
+    <div class="visual" id="visual"></div>
+    <div class="choices" id="choices"></div>
+  </div>
+  <div class="bubble" id="bubble"></div>
+  <img class="guide" id="guide" src="img/panda-peek.webp" alt="">
+</section>
+
+<!-- できた -->
+<section id="s-done" class="screen">
+  <img class="done-panda" src="img/panda-sit.webp" alt="">
+  <div class="big-star" id="done-star">⭐</div>
+  <div class="result" id="done-text"></div>
+  <div>
+    <button class="main-btn" id="again">もういちど</button>
+    <button class="sub-btn" id="to-list">おはなしを えらぶ</button>
+  </div>
+</section>
+
+<div class="hanamaru" id="hanamaru"><img src="img/panda-hug.webp" alt=""><b>せいかい！</b></div>
+<div class="grass"></div>
+
+<script src="sound.js"></script>
+<script>
+/* ===== 色（数ごと。本家とは別の配色） ===== */
+const COLORS = ["", "#7fc8c2", "#f4a3a8", "#b9a6e8", "#f6c667", "#8fc98f",
+                "#f2a66b", "#88b4e6", "#d9a0d0", "#c8c46a", "#e88b8b"];
+
+/* ===== 話のデータ（あとで実際の回に合わせて書き換える） =====
+   kinds: その話で出す問題の種類。n: その話の中心になる数 */
+const EPISODES = {
+  3: [
+    { title: "いち",   n: 1, kinds: ["tapcount", "count", "match"] },
+    { title: "に",     n: 2, kinds: ["tapcount", "count", "match", "more"] },
+    { title: "さん",   n: 3, kinds: ["tapcount", "count", "match", "more"] },
+    { title: "よん",   n: 4, kinds: ["tapcount", "count", "match", "more"] },
+    { title: "ご",     n: 5, kinds: ["tapcount", "count", "match", "more"] },
+    { title: "どっちが おおい？", n: 5, kinds: ["more", "less", "count"] },
+  ],
+  6: [
+    { title: "5を わけよう",       n: 5,  kinds: ["split"] },
+    { title: "あわせて いくつ",     n: 10, kinds: ["add"] },
+    { title: "のこりは いくつ",     n: 10, kinds: ["sub"] },
+    { title: "10を つくろう",      n: 10, kinds: ["make10"] },
+    { title: "10と いくつ",        n: 20, kinds: ["teen"] },
+    { title: "いくつ ちがう？",     n: 10, kinds: ["diff"] },
+  ],
+};
+const QUESTIONS_PER_EP = 5;
+
+/* ===== 道具 ===== */
+const $ = s => document.querySelector(s);
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[rnd(0, a.length - 1)];
+const KANA = ["ぜろ","いち","に","さん","よん","ご","ろく","なな","はち","きゅう","じゅう"];
+
+function say(text) {
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "ja-JP"; u.rate = 0.9; u.pitch = 1.15;
+  const v = speechSynthesis.getVoices().find(v => v.lang.startsWith("ja"));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+  if (window.Sound) Sound.duck(400 + text.length * 180);
+}
+
+/* ブロックのかたまり。k個。color は数kの色。6以上は5個ずつの並び */
+/* 3さいで数えるもの（知育ポスターの絵） */
+const ITEMS = [
+  { id: "ringo", name: "りんご" }, { id: "ichigo", name: "いちご" }, { id: "hoshi", name: "ほし" },
+  { id: "donguri", name: "どんぐり" }, { id: "sakana", name: "さかな" }, { id: "tentou", name: "てんとうむし" },
+  { id: "chou", name: "ちょうちょ" },
+];
+function pics(k, item, size) {
+  const wrap = document.createElement("div");
+  wrap.className = "pics";
+  wrap.style.setProperty("--s", (size || (k > 3 ? 96 : 120)) + "px");
+  for (let i = 0; i < k; i++) {
+    const p = document.createElement("div");
+    p.className = "pic";
+    p.innerHTML = `<img src="img/${item.id}.webp" alt="">`;
+    wrap.appendChild(p);
+  }
+  return wrap;
+}
+
+function blocks(k, opts = {}) {
+  if (opts.item) return pics(k, opts.item, opts.size);
+  const size = opts.size || (k > 10 ? 30 : k > 5 ? 38 : 46);
+  const color = COLORS[Math.min(opts.colorOf || k, 10)] || COLORS[10];
+  const wrap = document.createElement("div");
+  const total = k + (opts.ghost || 0);
+  wrap.className = total > 5 ? "grid10" : "stack";
+  for (let i = 0; i < total; i++) {
+    const b = document.createElement("div");
+    b.className = "blk" + (i >= k ? " ghost" : "");
+    b.style.setProperty("--s", size + "px");
+    b.style.backgroundColor = i >= k ? "transparent" : color;
+    // 顔は「いちばん上（縦）」か「左上（並び）」に1つだけ
+    const faceIdx = total > 5 ? 0 : k - 1;
+    if (i === faceIdx && k > 0) b.innerHTML = '<div class="face"><i class="eye l"></i><i class="eye r"></i>' + (size >= 30 ? '<i class="cheek l"></i><i class="cheek r"></i><i class="mouth"></i>' : '') + '</div>';
+    wrap.appendChild(b);
+  }
+  return wrap;
+}
+function group(k, label, opts) {
+  const g = document.createElement("div");
+  g.className = "group";
+  g.appendChild(blocks(k, opts));
+  if (label !== undefined) {
+    const l = document.createElement("div");
+    l.className = "label-under"; l.textContent = label;
+    g.appendChild(l);
+  }
+  return g;
+}
+function dots(k) {
+  return '<div class="dots">' + "<b></b>".repeat(k) + "</div>";
+}
+/* 正解 c を含む、範囲 [lo,hi] の選択肢 m 個 */
+function numChoices(c, lo, hi, m = 3) {
+  const set = new Set([c]);
+  const near = shuffle([c - 1, c + 1, c - 2, c + 2, c + 3].filter(x => x >= lo && x <= hi));
+  for (const x of near) { if (set.size >= m) break; set.add(x); }
+  for (let x = lo; set.size < m && x <= hi; x++) set.add(x);
+  return shuffle([...set]);
+}
+
+/* ===== 問題を作る ===== */
+const GEN = {
+  /* 3歳 */
+  tapcount(n) {
+    const k = rnd(Math.max(1, n - 1), n), item = pick(ITEMS);
+    return { type: "tap", k, item, text: "さわって かぞえよう", speech: `${item.name}を ひとつずつ さわって、かぞえてみよう` };
+  },
+  count(n) {
+    const k = rnd(1, n), item = pick(ITEMS);
+    return {
+      text: `${item.name}は いくつ？`, speech: `${item.name}は いくつ あるかな？`,
+      visual: [group(k, undefined, { item })],
+      choices: numChoices(k, 1, Math.max(3, n)).map(x => ({ html: dots(x) + x, ok: x === k, speak: KANA[x] })),
+      okSpeech: `そう、${KANA[k]}！`,
+    };
+  },
+  match(n) {
+    const k = rnd(1, n), item = pick(ITEMS);
+    return {
+      item,
+      text: "おなじ かずは どれ？", speech: `この すうじと おなじ かずの ${item.name}は どれかな？ ${KANA[k]}`,
+      visual: [Object.assign(document.createElement("div"), { innerHTML: `<div style="font-size:120px;font-weight:bold;line-height:1;color:#e2556f;text-shadow:0 5px 0 #fff">${k}</div>` })],
+      pickGroups: numChoices(k, 1, Math.max(3, n)).map(x => ({ k: x, ok: x === k })),
+      okSpeech: `そう、${KANA[k]}！`,
+    };
+  },
+  more(n) {
+    let a = rnd(1, n), b = rnd(1, n);
+    while (a === b) b = rnd(1, Math.max(n, 3));
+    const item = pick(ITEMS);
+    return {
+      item,
+      text: "おおいのは どっち？", speech: `${item.name}が おおいのは どっちかな？`,
+      pickGroups: [{ k: a, ok: a > b }, { k: b, ok: b > a }],
+      okSpeech: `そう、${KANA[Math.max(a, b)]}の ほうが おおいね`,
+    };
+  },
+  less(n) {
+    let a = rnd(1, n), b = rnd(1, n);
+    while (a === b) b = rnd(1, n);
+    const item = pick(ITEMS);
+    return {
+      item,
+      text: "すくないのは どっち？", speech: `${item.name}が すくないのは どっちかな？`,
+      pickGroups: [{ k: a, ok: a < b }, { k: b, ok: b < a }],
+      okSpeech: `そう、${KANA[Math.min(a, b)]}の ほうが すくないね`,
+    };
+  },
+
+  /* 6歳 */
+  split(n) {
+    const a = rnd(1, n - 1), b = n - a;
+    return {
+      text: `${n} は ${a} と □`, speech: `${KANA[n]}は、${KANA[a]}と いくつ？`,
+      visual: [group(n, n), opEl("→"), group(a, a, { colorOf: a }), opEl("と"), group(0, "□", { ghost: b })],
+      choices: numChoices(b, 1, n).map(x => ({ html: x, ok: x === b, speak: KANA[x] })),
+      okSpeech: `そう！ ${KANA[n]}は ${KANA[a]}と ${KANA[b]}`,
+    };
+  },
+  add() {
+    const a = rnd(1, 6), b = rnd(1, 10 - a), c = a + b;
+    return {
+      text: `${a} ＋ ${b} ＝ □`, speech: `${KANA[a]} たす ${KANA[b]}は？`,
+      visual: [group(a, a), opEl("＋"), group(b, b)],
+      choices: numChoices(c, 2, 10, 4).map(x => ({ html: x, ok: x === c, speak: KANA[x] })),
+      okSpeech: `そう！ あわせて ${KANA[c]}`,
+    };
+  },
+  sub() {
+    const a = rnd(3, 10), b = rnd(1, a - 1), c = a - b;
+    return {
+      text: `${a} − ${b} ＝ □`, speech: `${KANA[a]}から ${KANA[b]} とると、のこりは？`,
+      visual: [group(c, `のこり`, { colorOf: a, ghost: b })],
+      choices: numChoices(c, 0, 9, 4).map(x => ({ html: x, ok: x === c, speak: KANA[x] })),
+      okSpeech: `そう！ のこりは ${KANA[c]}`,
+    };
+  },
+  make10() {
+    const a = rnd(1, 9), b = 10 - a;
+    return {
+      text: `${a} と □ で 10`, speech: `${KANA[a]}と いくつで じゅうに なる？`,
+      visual: [group(a, a, { colorOf: a, ghost: b, size: 40 })],
+      choices: numChoices(b, 1, 9, 4).map(x => ({ html: x, ok: x === b, speak: KANA[x] })),
+      okSpeech: `そう！ ${KANA[a]}と ${KANA[b]}で じゅう`,
+    };
+  },
+  teen() {
+    const b = rnd(1, 9), c = 10 + b;
+    return {
+      text: "ぜんぶで いくつ？", speech: "じゅうの まとまりと、ばらが あるよ。ぜんぶで いくつ？",
+      visual: [group(10, 10, { size: 32 }), opEl("と"), group(b, b, { colorOf: b, size: 32 })],
+      choices: numChoices(c, 11, 19, 4).map(x => ({ html: x, ok: x === c, speak: String(x) })),
+      okSpeech: `そう！ じゅうと ${KANA[b]}で ${c}`,
+    };
+  },
+  diff() {
+    let a = rnd(2, 10), b = rnd(1, 9);
+    while (a === b) b = rnd(1, 9);
+    const c = Math.abs(a - b);
+    return {
+      text: "いくつ ちがう？", speech: `${KANA[a]}と ${KANA[b]}は、いくつ ちがう？`,
+      visual: [group(a, a), group(b, b)],
+      choices: numChoices(c, 1, 9, 4).map(x => ({ html: x, ok: x === c, speak: KANA[x] })),
+      okSpeech: `そう！ ${KANA[c]} ちがう`,
+    };
+  },
+};
+function opEl(t) { const e = document.createElement("div"); e.className = "op"; e.textContent = t; return e; }
+
+/* ===== 進み具合（この端末に保存） ===== */
+const KEY = "kazublock-v1";
+let store = {};
+try { store = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { /* 保存できない環境では、その場かぎりで動かす */ }
+const saveStars = (age, i, s) => {
+  const k = age + "-" + i; store[k] = Math.max(store[k] || 0, s);
+  try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
+};
+const getStars = (age, i) => store[age + "-" + i] || 0;
+
+/* ===== 画面の切り替え ===== */
+let age = 3, epIdx = 0, qs = [], qi = 0, misses = 0, locked = false;
+function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); window.scrollTo(0, 0); }
+
+document.querySelectorAll(".age-btn").forEach(b => b.onclick = () => { Sound.play("tap"); age = +b.dataset.age; renderList(); show("s-list"); say(age === 3 ? "どの おはなしに する？" : "どの おはなしに する？"); });
+$("#list-back").onclick = () => show("s-home");
+$("#quiz-back").onclick = () => { speechSynthesis.cancel(); renderList(); show("s-list"); };
+$("#to-list").onclick = () => { renderList(); show("s-list"); };
+$("#again").onclick = () => startEp(epIdx);
+$("#speak").onclick = () => say(qs[qi].speech);
+
+function renderList() {
+  $("#list-title").textContent = age === 3 ? "3さい の おはなし" : "6さい の おはなし";
+  const grid = $("#ep-grid"); grid.innerHTML = "";
+  EPISODES[age].forEach((ep, i) => {
+    const b = document.createElement("button");
+    b.className = "ep";
+    const th = document.createElement("div"); th.className = "thumb";
+    if (age === 3) {
+      const t = pics(1, ITEMS[i % ITEMS.length], 64);
+      th.appendChild(t);
+    } else {
+      th.appendChild(blocks(5, { size: 22, colorOf: (i * 2) % 10 + 1 }));
+    }
+    const s = getStars(age, i);
+    const info = document.createElement("div");
+    info.innerHTML = `<div class="no">だい${i + 1}わ</div><div class="ttl">${ep.title}</div><div class="stars">${"⭐".repeat(s)}${"☆".repeat(3 - s)}</div>`;
+    b.append(th, info);
+    b.onclick = () => { Sound.play("start"); startEp(i); };
+    grid.appendChild(b);
+  });
+}
+
+function startEp(i) {
+  epIdx = i; qi = 0; misses = 0;
+  const ep = EPISODES[age][i];
+  // 種類を順番にまわして5問
+  const kinds = [];
+  for (let k = 0; k < QUESTIONS_PER_EP; k++) kinds.push(ep.kinds[k % ep.kinds.length]);
+  qs = kinds.map(k => GEN[k](ep.n));
+  show("s-quiz");
+  renderQ();
+}
+
+function renderProgress() {
+  $("#progress").innerHTML = qs.map((_, i) => `<i class="${i < qi ? "done" : i === qi ? "now" : ""}"></i>`).join("");
+}
+
+function renderQ() {
+  locked = false;
+  $("#bubble").classList.remove("on");
+  const q = qs[qi];
+  renderProgress();
+  $("#qtext").textContent = q.text;
+  const vis = $("#visual"), ch = $("#choices");
+  vis.innerHTML = ""; ch.innerHTML = "";
+
+  if (q.type === "tap") {
+    // さわって数える：さわった順に番号を言う
+    const g = blocks(q.k, { size: 120, item: q.item });
+    let count = 0;
+    [...g.children].forEach(b => {
+      b.classList.add("tapable");
+      b.onclick = () => {
+        if (b.classList.contains("lit")) return;
+        count++; b.classList.add("lit");
+        const n = document.createElement("div"); n.className = "num"; n.textContent = count; b.appendChild(n);
+        say(KANA[count]); Sound.play("tap");
+        if (count === q.k) setTimeout(() => { say(`ぜんぶで ${KANA[q.k]}！`); Sound.play("ok"); correct(); }, 700);
+      };
+    });
+    vis.appendChild(g);
+  } else if (q.pickGroups) {
+    (q.visual || []).forEach(v => vis.appendChild(v));
+    const row = q.visual ? ch : vis;
+    q.pickGroups.forEach(p => {
+      const g = group(p.k, undefined, { item: q.item, size: q.item ? (q.visual ? 60 : 84) : undefined });
+      g.classList.add("pick");
+      g.onclick = () => answer(g, p.ok, KANA[p.k], q.okSpeech);
+      row.appendChild(g);
+    });
+  } else {
+    q.visual.forEach(v => vis.appendChild(v));
+    q.choices.forEach(c => {
+      const b = document.createElement("button");
+      b.className = "choice"; b.innerHTML = c.html;
+      b.onclick = () => answer(b, c.ok, c.speak, q.okSpeech);
+      ch.appendChild(b);
+    });
+  }
+  setTimeout(() => say(q.speech), 250);
+}
+
+function answer(el, ok, speakText, okSpeech) {
+  if (locked) return;
+  if (ok) {
+    el.classList.add("ok"); Sound.play("ok");
+    say(okSpeech);
+    correct();
+  } else {
+    misses++; Sound.play("ng");
+    el.classList.remove("ng"); void el.offsetWidth; el.classList.add("ng");
+    const gd = $("#guide"), bb = $("#bubble");
+    gd.classList.remove("ng"); void gd.offsetWidth; gd.classList.add("ng");
+    bb.textContent = "おしい！ もういちど"; bb.classList.remove("on"); void bb.offsetWidth; bb.classList.add("on");
+    clearTimeout(bb._t); bb._t = setTimeout(() => bb.classList.remove("on"), 1800);
+    say("おしい！ もういちど");
+  }
+}
+
+function correct() {
+  locked = true;
+  const h = $("#hanamaru");
+  h.classList.remove("on"); void h.offsetWidth; h.classList.add("on");
+  setTimeout(() => {
+    h.classList.remove("on");
+    qi++;
+    if (qi < qs.length) renderQ(); else finish();
+  }, 1600);
+}
+
+function finish() {
+  // まちがいの数で星1〜3。まちがえても星は必ず1つもらえる
+  const stars = misses === 0 ? 3 : misses <= 2 ? 2 : 1;
+  saveStars(age, epIdx, stars);
+  $("#done-star").textContent = "⭐".repeat(stars);
+  $("#done-text").textContent = stars === 3 ? "ぜんぶ できたね！" : "よく がんばったね！";
+  show("s-done"); Sound.play("clear");
+  say(stars === 3 ? "すごい！ ぜんぶ できたね！" : "よく がんばったね！");
+}
+
+["#snd-home", "#snd-list", "#snd-quiz"].forEach(id => Sound.attach($(id)));
+
+// 6さいのボタンの絵（ブロック3つ）
+$("#age6-icon").appendChild(Object.assign(blocks(3, { size: 18, colorOf: 3 }), { style: "margin:0 auto 8px;display:flex;height:56px;justify-content:flex-end" }));
+
+// iOSは最初のタップまで声の一覧が空なので、読み込みを促しておく
+if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
+</script>
+</body>
+</html>

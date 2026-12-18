@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="もじなぞり">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>もじ なぞり（試作）</title>
+<meta name="claude:search" content="ひらがな・カタカナ・数字を、書き順どおりに指でなぞって覚える子ども向けアプリの試作。種類と文字を選ぶと、大きな文字に書きはじめの印と動く点が出て、そのとおりになぞると次の画に進む。書き終えるとその文字ではじまることばの絵や、その数のりんごが出る。BGMと効果音つきの、やさしい色の書き取り練習。">
+<style>
+  :root { --ink: #3b3a36; --sub: #8a857a; --card: #fff; --accent: #5b8def; --pink: #f07c95; --go: #4caf7a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: linear-gradient(#ffe9ef 0%, #fff6f0 60%, #fdf8ef 100%) fixed; color: var(--ink);
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
+    user-select: none; -webkit-user-select: none; overscroll-behavior: none;
+  }
+  button { font-family: inherit; color: inherit; border: none; cursor: pointer; background: none; }
+  .screen { display: none; min-height: 100%; padding: 16px 16px 70px; flex-direction: column; align-items: center; position: relative; z-index: 1; }
+  .screen.on { display: flex; }
+  .grass { position: fixed; left: 0; right: 0; bottom: 0; height: 40px; background: #a9dc8e; border-top: 6px solid #93cf76; border-radius: 50% 50% 0 0 / 20px 20px 0 0; pointer-events: none; }
+
+  /* 一覧 */
+  .head { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; }
+  .head img { width: 96px; }
+  h1 { font-size: 32px; margin: 0; letter-spacing: 2px; }
+  .head p { margin: 4px 0 0; color: var(--sub); }
+  .table { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 560px; }
+  .cell { aspect-ratio: 1; background: var(--card); border-radius: 18px; box-shadow: 0 4px 0 #efd9d9; font-size: 34px; font-weight: bold; position: relative; }
+  .cell:active { transform: translateY(3px); box-shadow: 0 1px 0 #efd9d9; }
+  .cell.done { background: #fff2c9; box-shadow: 0 4px 0 #ecd58a; }
+  .cell.done::after { content: "★"; position: absolute; top: 2px; right: 6px; font-size: 14px; color: #f2b21b; }
+  .cell.blank { visibility: hidden; }
+  .modes { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin-top: 18px; }
+  .mode { width: 170px; padding: 18px 8px 16px; background: var(--card); border-radius: 26px; box-shadow: 0 6px 0 #efd9d9; font-size: 22px; font-weight: bold; }
+  .mode b { display: block; font-size: 72px; line-height: 1.1; color: var(--pink); }
+  .mode small { display: block; font-size: 14px; color: var(--sub); font-weight: normal; margin-top: 4px; }
+  .mode:active { transform: translateY(4px); box-shadow: 0 2px 0 #efd9d9; }
+  .sound-btn { background: var(--card); border-radius: 50%; width: 48px; height: 48px; font-size: 22px; box-shadow: 0 3px 0 #efd9d9; flex: 0 0 auto; }
+  .home-snd { position: absolute; top: 14px; right: 14px; }
+  .listbar { width: 100%; max-width: 560px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .listbar h2 { margin: 0; font-size: 24px; }
+  .clear .bigch { font-size: 170px; font-weight: bold; color: var(--pink); line-height: 1.1; }
+  .clear .apples { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 420px; min-height: 60px; }
+  .clear .apples img { width: 72px; height: 72px; object-fit: contain; }
+  .credit { margin-top: 18px; font-size: 12px; color: var(--sub); text-align: center; line-height: 1.6; }
+  .credit a { color: var(--sub); }
+
+  /* なぞる */
+  .topbar { width: 100%; max-width: 720px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pill { background: var(--card); border-radius: 18px; padding: 10px 16px; font-size: 18px; box-shadow: 0 3px 0 #efd9d9; }
+  .pill:active { transform: translateY(2px); box-shadow: 0 1px 0 #efd9d9; }
+  .steps { display: flex; gap: 8px; }
+  .steps i { width: 18px; height: 18px; border-radius: 50%; background: #efd9d9; }
+  .steps i.done { background: var(--pink); }
+  .steps i.now { background: var(--go); }
+  .msg { font-size: 24px; font-weight: bold; margin: 10px 0 4px; min-height: 34px; text-align: center; }
+  .board-wrap { position: relative; width: min(92vw, 62vh, 560px); aspect-ratio: 1; margin-top: 6px; }
+  .board { width: 100%; height: 100%; background: #fff; border-radius: 28px; box-shadow: 0 6px 0 #efd9d9; touch-action: none; display: block; }
+  .tools { display: flex; gap: 12px; margin-top: 18px; }
+  .guide { position: fixed; right: 8px; bottom: 4px; width: 110px; pointer-events: none; z-index: 2; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+  .shake { animation: shake .35s; }
+
+  /* できた */
+  .clear { position: fixed; inset: 0; z-index: 5; background: rgba(255,246,240,.94); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+  .clear.on { display: flex; }
+  .clear.on > * { animation: pop .45s ease-out both; }
+  @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); } }
+  .clear .pic { width: 200px; height: 200px; object-fit: contain; }
+  .clear .word { font-size: 44px; font-weight: bold; margin: 8px 0 2px; }
+  .clear .word b { color: var(--pink); }
+  .clear .panda { width: 120px; margin-top: 6px; }
+  .clear .row { display: flex; gap: 12px; margin-top: 16px; }
+  .main { background: var(--pink); color: #fff; font-weight: bold; font-size: 22px; border-radius: 22px; padding: 16px 30px; box-shadow: 0 5px 0 #c85a73; }
+  .pill { white-space: nowrap; }
+  @media (max-width: 520px) {
+    .pill { padding: 8px 12px; font-size: 16px; }
+    .sound-btn { width: 40px; height: 40px; font-size: 18px; }
+    .steps { gap: 5px; } .steps i { width: 13px; height: 13px; }
+    .modes { gap: 10px; flex-wrap: nowrap; }
+    .mode { width: 30vw; padding: 12px 4px; font-size: 16px; }
+    .mode b { font-size: 52px; }
+    .tools { gap: 8px; }
+    .guide { width: 76px; }
+    .cell { font-size: 26px; border-radius: 14px; }
+    .clear .bigch { font-size: 130px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+
+<section id="s-home" class="screen on">
+  <button class="sound-btn home-snd" id="snd-home"></button>
+  <div class="head" style="flex-direction:column;margin-top:24px">
+    <img src="img/panda-wave.webp" alt="" style="width:150px">
+    <h1>もじ なぞり</h1>
+    <p>なにを かく？</p>
+  </div>
+  <div class="modes">
+    <button class="mode" data-mode="hira"><b>あ</b>ひらがな</button>
+    <button class="mode" data-mode="kata"><b>ア</b>カタカナ</button>
+    <button class="mode" data-mode="num"><b>1</b>すうじ</button>
+  </div>
+  <p class="credit">試作版。ひらがな・カタカナの書き順の線は <a href="https://kanjivg.tagaini.net/">KanjiVG</a>（CC BY-SA 3.0、Ulrich Apel）を使っています。<br>BGMと効果音はこのアプリの中で作っています。</p>
+</section>
+
+<section id="s-list" class="screen">
+  <div class="listbar">
+    <button class="pill" id="list-back">← もどる</button>
+    <h2 id="list-title"></h2>
+    <button class="sound-btn" id="snd-list"></button>
+  </div>
+  <div class="table" id="table"></div>
+</section>
+
+<section id="s-trace" class="screen">
+  <div class="topbar">
+    <button class="pill" id="back">← もどる</button>
+    <div class="steps" id="steps"></div>
+    <div style="display:flex;gap:8px"><button class="sound-btn" id="snd-trace"></button><button class="pill" id="next-top">つぎ →</button></div>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div class="board-wrap">
+    <svg class="board" id="board" viewBox="0 0 109 109"></svg>
+  </div>
+  <div class="tools">
+    <button class="pill" id="demo">✋ おてほん</button>
+    <button class="pill" id="redo">↺ さいしょから</button>
+    <button class="pill" id="speak">🔊</button>
+  </div>
+  <img class="guide" id="guide" src="img/panda-peek.webp" alt="">
+</section>
+
+<div class="clear" id="clear">
+  <img class="pic" id="clear-pic" alt="">
+  <div class="bigch" id="clear-big"></div>
+  <div class="apples" id="clear-apples"></div>
+  <div class="word" id="clear-word"></div>
+  <img class="panda" src="img/panda-hug.webp" alt="">
+  <div class="row">
+    <button class="pill" id="again">もういちど</button>
+    <button class="main" id="next">つぎの もじ →</button>
+  </div>
+</div>
+<div class="grass"></div>
+
+<script src="sound.js"></script>
+<script src="strokes.js"></script>
+<script>
+{
+const ALL = window.KANA_DATA;
+const ORDERS = {
+  hira: "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもや_ゆ_よらりるれろわ___を".split("").concat(["ん"]),
+  kata: "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤ_ユ_ヨラリルレロワ___ヲ".split("").concat(["ン"]),
+  num: "0123456789".split(""),
+};
+const TITLES = { hira: "ひらがな", kata: "カタカナ", num: "すうじ" };
+let mode = "hira", D = ALL.hira, ORDER = ORDERS.hira;
+const TOL = 13;          // 線からどれだけ離れてよいか（109マス中）
+const NS = "http://www.w3.org/2000/svg";
+const $ = s => document.querySelector(s);
+
+/* ---- 声 ---- */
+function say(t) {
+  if (!("speechSynthesis" in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = "ja-JP"; u.rate = 0.9; u.pitch = 1.15;
+    const v = speechSynthesis.getVoices().find(v => v.lang.startsWith("ja"));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+    if (window.Sound) Sound.duck(400 + t.length * 180);
+  } catch (e) {}
+}
+
+/* ---- 進み具合（この端末だけ） ---- */
+const KEY = "hiragana-nazori-v1";   // 名前は前のまま（ひらがなの★を消さないため）
+let done = {};
+try { done = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+const dkey = c => (mode === "hira" ? c : mode + ":" + c);
+function markDone(ch) { done[dkey(ch)] = 1; try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+
+/* ---- 一覧 ---- */
+function intro(c) { const w = D[c].word; return mode === "num" ? w : (w === c ? c : `${c}。${w}の ${c}`); }
+function setMode(m) {
+  mode = m; D = ALL[m]; ORDER = ORDERS[m];
+  $("#list-title").textContent = TITLES[m];
+  renderTable(); show("s-list");
+}
+document.querySelectorAll(".mode").forEach(b => b.onclick = () => { Sound.play("tap"); setMode(b.dataset.mode); say(TITLES[b.dataset.mode]); });
+$("#list-back").onclick = () => show("s-home");
+function renderTable() {
+  $("#table").innerHTML = ORDER.map(ch => ch === "_"
+    ? '<button class="cell blank" tabindex="-1"></button>'
+    : `<button class="cell${done[dkey(ch)] ? " done" : ""}" data-ch="${ch}">${ch}</button>`).join("");
+}
+$("#table").addEventListener("click", e => {
+  const b = e.target.closest(".cell[data-ch]");
+  if (b) { Sound.play("start"); openChar(b.dataset.ch); }
+});
+function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); }
+
+/* ---- なぞる画面 ---- */
+const board = $("#board");
+let ch = "あ", strokes = [], cur = 0, prog = 0, drawing = false, ink = null, animId = 0, demoing = false;
+
+function el(tag, attrs) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
+
+function openChar(c) {
+  ch = c; cur = 0; prog = 0; demoing = false;
+  board.innerHTML = "";
+  // マス目（十字の点線）
+  board.append(
+    el("line", { x1: 54.5, y1: 6, x2: 54.5, y2: 103, stroke: "#f3d5dc", "stroke-width": 0.8, "stroke-dasharray": "3 3" }),
+    el("line", { x1: 6, y1: 54.5, x2: 103, y2: 54.5, stroke: "#f3d5dc", "stroke-width": 0.8, "stroke-dasharray": "3 3" }));
+  const gBase = el("g", {}), gDone = el("g", {}), gInk = el("g", {}), gMark = el("g", {});
+  board.append(gBase, gDone, gInk, gMark);
+  strokes = D[c].strokes.map((d, i) => {
+    const base = el("path", { d, fill: "none", stroke: "#ece6e6", "stroke-width": 10, "stroke-linecap": "round", "stroke-linejoin": "round" });
+    gBase.append(base);
+    const fill = el("path", { d, fill: "none", stroke: "#f07c95", "stroke-width": 10, "stroke-linecap": "round", "stroke-linejoin": "round" });
+    gDone.append(fill);
+    const len = fill.getTotalLength();
+    fill.style.strokeDasharray = `${len} ${len}`;
+    fill.style.strokeDashoffset = len;
+    // なぞる判定用に、線の上の点を1.5マスごとに取る
+    const n = Math.max(6, Math.ceil(len / 1.5)), pts = [];
+    for (let j = 0; j <= n; j++) { const p = fill.getPointAtLength(len * j / n); pts.push([p.x, p.y]); }
+    return { base, fill, len, pts };
+  });
+  board._ink = gInk; board._mark = gMark;
+  renderSteps();
+  show("s-trace");
+  setMsg(`「${c}」を かこう`);
+  say(intro(c));
+  startHint();
+}
+
+function renderSteps() {
+  $("#steps").innerHTML = strokes.map((_, i) => `<i class="${i < cur ? "done" : i === cur ? "now" : ""}"></i>`).join("");
+}
+function setMsg(t) { $("#msg").textContent = t; }
+
+/* 書きはじめの丸と番号、線にそって動く点（どっちへ書くかの手がかり） */
+function startHint() {
+  cancelAnimationFrame(animId);
+  const g = board._mark; g.innerHTML = "";
+  if (cur >= strokes.length) return;
+  const s = strokes[cur], [x, y] = s.pts[0];
+  s.base.setAttribute("stroke", "#d9ecdf");
+  const dot = el("circle", { r: 3, fill: "#4caf7a", opacity: 0.8 });
+  g.append(
+    el("circle", { cx: x, cy: y, r: 7, fill: "#4caf7a" }),
+    Object.assign(el("text", { x, y: y + 3.4, "text-anchor": "middle", "font-size": 9, "font-weight": "bold", fill: "#fff" }), { textContent: cur + 1 }),
+    dot);
+  const t0 = performance.now();
+  const loop = t => {
+    const k = ((t - t0) % 2200) / 1600;
+    if (k <= 1) { const p = s.fill.getPointAtLength(s.len * k); dot.setAttribute("cx", p.x); dot.setAttribute("cy", p.y); dot.setAttribute("opacity", 0.85); }
+    else dot.setAttribute("opacity", 0);
+    animId = requestAnimationFrame(loop);
+  };
+  animId = requestAnimationFrame(loop);
+}
+
+function setProgress(p) {
+  prog = p;
+  const s = strokes[cur], n = s.pts.length - 1;
+  s.fill.style.strokeDashoffset = s.len * (1 - Math.min(p, n) / n);
+}
+
+function toSvg(e) {
+  const pt = board.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const q = pt.matrixTransform(board.getScreenCTM().inverse());
+  return [q.x, q.y];
+}
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+board.addEventListener("pointerdown", e => {
+  if (demoing || cur >= strokes.length) return;
+  const p = toSvg(e), s = strokes[cur];
+  if (dist(p, s.pts[0]) > TOL * 1.3) {
+    setMsg("みどりの まるから かこう");
+    Sound.play("ng");
+    nudge();
+    return;
+  }
+  drawing = true;
+  board.setPointerCapture(e.pointerId);
+  ink = el("polyline", { points: `${p[0]},${p[1]}`, fill: "none", stroke: "#5b8def", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: 0.55 });
+  board._ink.append(ink);
+  setProgress(0);
+  Sound.play("tap");
+  Haptic.buzz("short");   // なぞりはじめ
+  advance(p);
+});
+
+board.addEventListener("pointermove", e => {
+  if (!drawing) return;
+  const p = toSvg(e);
+  ink.setAttribute("points", ink.getAttribute("points") + ` ${p[0]},${p[1]}`);
+  advance(p);
+});
+
+/* 指の近くにある、いまより先の点まで進める（先に飛びすぎないよう12点まで） */
+function advance(p) {
+  const s = strokes[cur];
+  let best = prog;
+  for (let j = prog; j < Math.min(prog + 12, s.pts.length); j++) if (dist(p, s.pts[j]) < TOL) best = j;
+  if (best > prog) setProgress(best);
+  if (prog >= s.pts.length - 2) finishStroke();
+}
+
+function endDraw() {
+  if (!drawing) return;
+  drawing = false;
+  if (cur < strokes.length && prog < strokes[cur].pts.length - 2) {
+    // とちゅうで はなした：この画だけ やりなおし
+    setProgress(0);
+    board._ink.innerHTML = "";
+    setMsg("おしい！ さいごまで なぞってね");
+    Sound.play("ng");
+    nudge();
+  }
+}
+board.addEventListener("pointerup", endDraw);
+board.addEventListener("pointercancel", endDraw);
+
+function finishStroke() {
+  drawing = false;
+  const s = strokes[cur];
+  s.fill.style.strokeDashoffset = 0;
+  s.base.setAttribute("stroke", "#ece6e6");
+  board._ink.innerHTML = "";
+  cur++;
+  Haptic.buzz(cur < strokes.length ? "short" : "long");   // なぞりおわり
+  renderSteps();
+  if (cur < strokes.length) {
+    setMsg(`${cur + 1}ばんめ`);
+    Sound.play("stroke");
+    startHint();
+  } else {
+    setMsg("できた！");
+    board._mark.innerHTML = "";
+    cancelAnimationFrame(animId);
+    markDone(ch);
+    setTimeout(showClear, 350);
+  }
+}
+
+function nudge() {
+  const g = $("#guide");
+  g.classList.remove("shake"); void g.offsetWidth; g.classList.add("shake");
+}
+
+/* おてほん：書き順どおりに線をのばして見せる */
+function demo() {
+  if (demoing) return;
+  demoing = true; drawing = false;
+  cancelAnimationFrame(animId);
+  board._mark.innerHTML = ""; board._ink.innerHTML = "";
+  strokes.forEach(s => { s.fill.style.strokeDashoffset = s.len; s.base.setAttribute("stroke", "#ece6e6"); });
+  setMsg("よく みててね");
+  let i = 0, t0 = performance.now();
+  const step = t => {
+    if (!demoing) return;
+    const s = strokes[i], k = Math.min(1, (t - t0) / 900);
+    s.fill.style.strokeDashoffset = s.len * (1 - k);
+    if (k >= 1) { i++; t0 = t + 250; }
+    if (i < strokes.length) animId = requestAnimationFrame(step);
+    else setTimeout(() => { if (demoing) { demoing = false; resetChar(); } }, 700);
+  };
+  animId = requestAnimationFrame(step);
+}
+
+function resetChar() {
+  cur = 0; prog = 0; drawing = false;
+  strokes.forEach(s => { s.fill.style.strokeDashoffset = s.len; s.base.setAttribute("stroke", "#ece6e6"); });
+  board._ink.innerHTML = "";
+  renderSteps();
+  setMsg(`「${ch}」を かこう`);
+  startHint();
+}
+
+function nextChar() {
+  const list = ORDER.filter(c => c !== "_");
+  return list[(list.indexOf(ch) + 1) % list.length];
+}
+
+function showClear() {
+  const w = D[ch].word, d = D[ch];
+  Sound.play("clear");
+  const pic = $("#clear-pic"), big = $("#clear-big"), apples = $("#clear-apples");
+  pic.style.display = big.style.display = apples.style.display = "none";
+  if (mode === "num") {
+    apples.style.display = "flex";
+    apples.innerHTML = d.count ? Array.from({ length: d.count }, () => `<img src="img/${d.img}.webp" alt="">`).join("") : "";
+    $("#clear-word").innerHTML = `<b>${ch}</b> ${w}`;
+    $("#clear").classList.add("on");
+    say(`できたね！ ${w}`);
+    return;
+  }
+  if (!d.img) {
+    big.style.display = "block"; big.textContent = ch;
+    $("#clear-word").innerHTML = "";
+    $("#clear").classList.add("on");
+    say(`できたね！ ${ch}`);
+    return;
+  }
+  pic.style.display = "block";
+  pic.src = `img/${d.img}.webp`;
+  // ことばの中の、その文字に色をつける（最初の1つ）
+  const i = w.indexOf(ch);
+  $("#clear-word").innerHTML = i < 0 ? w : `${w.slice(0, i)}<b>${ch}</b>${w.slice(i + 1)}`;
+  $("#clear").classList.add("on");
+  say(`できたね！ ${w}の ${ch}`);
+}
+
+$("#back").onclick = () => { demoing = false; cancelAnimationFrame(animId); renderTable(); show("s-list"); };
+["#snd-home", "#snd-list", "#snd-trace"].forEach(id => Sound.attach($(id)));
+$("#next-top").onclick = () => openChar(nextChar());
+$("#demo").onclick = demo;
+$("#redo").onclick = () => { demoing = false; resetChar(); };
+$("#speak").onclick = () => say(intro(ch));
+$("#again").onclick = () => { $("#clear").classList.remove("on"); resetChar(); };
+$("#next").onclick = () => { $("#clear").classList.remove("on"); openChar(nextChar()); };
+
+}
+</script>
+</body>
+</html>
