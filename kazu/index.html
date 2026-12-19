@@ -159,6 +159,41 @@
     border-radius: 999px; padding: 9px 15px; font-size: 16px; font-weight: bold; box-shadow: 0 3px 0 #e4dccb; white-space: nowrap; }
   .apps-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #e4dccb; }
   .apps-btn[hidden] { display: none; }
+
+  /* レベル2・3で足した部品 */
+  .lv-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin: 14px 0 -4px; font-size: 20px; font-weight: bold; }
+  .lv-head:first-child { margin-top: 0; }
+  .lv-head .badge { white-space: nowrap; flex: 0 0 auto; background: var(--accent); color: #fff; border-radius: 999px; padding: 4px 14px; font-size: 16px; }
+  .lv-head img { height: 54px; }
+  .lv-head img.yet { opacity: .22; filter: grayscale(1); }
+  .lv-head .got { font-size: 14px; color: var(--sub); font-weight: normal; }
+  .pic.gone img { opacity: .22; filter: grayscale(1); }
+  .pic.gone::after { content: "×"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--s) * .7); color: #e57373; font-weight: bold; }
+  .seq { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-self: center; }
+  .seq b { min-width: 72px; height: 84px; padding: 0 8px; background: #fff; border-radius: 18px; font-size: 46px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 #e4dccb; }
+  .seq b.q { color: var(--accent); border: 4px dashed var(--accent); background: #f1f5ff; }
+  .clock { width: min(220px, 50vw); align-self: center; }
+  .visual:has(.scene) { gap: 8px; flex-wrap: nowrap; }
+  .visual:has(.scene) .clock { width: min(220px, 46vw); }
+  .clock svg { display: block; width: 100%; }
+  .scene { align-self: center; }
+  .scene img { width: min(170px, 38vw); display: block; }
+  .tm { font-size: 34px; white-space: nowrap; }
+  .tens { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; justify-content: center; max-width: 560px; align-self: center; }
+  .tens .bar10 { display: inline-flex; flex-direction: column; gap: 2px; padding: 3px; background: #fff; border-radius: 8px; box-shadow: 0 3px 0 #e4dccb; }
+  .tens .ones { display: inline-flex; flex-direction: column-reverse; flex-wrap: wrap; gap: 2px; padding: 3px; max-height: 172px; }
+  .tens i { display: block; width: 20px; height: 15px; border-radius: 4px; border: 2px solid rgba(0,0,0,.12); }
+  .hear { display: flex; flex-direction: column; align-items: center; gap: 6px; align-self: center; cursor: pointer; font-size: 18px; font-weight: bold; color: var(--sub); }
+  .hear img { height: 140px; }
+  .level-up { font-size: 36px; font-weight: bold; color: #e2556f; margin: 0 0 10px; display: none; }
+  .level-up.on { display: block; animation: pop .5s ease-out; }
+  @media (max-width: 520px) {
+    .seq b { min-width: 56px; height: 68px; font-size: 36px; }
+    .tm { font-size: 26px; }
+    .tens i { width: 15px; height: 12px; }
+    .lv-head { font-size: 17px; }
+    .lv-head .got { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -171,8 +206,8 @@
   <p class="lead">だれが あそぶ？</p>
   <button class="sound-btn" id="snd-home"></button>
   <div class="age-row">
-    <button class="age-btn" data-age="3"><img src="img/ichigo.webp" alt="">3さい<small>かぞえる・くらべる（5まで）</small></button>
-    <button class="age-btn" data-age="6"><span id="age6-icon"></span>6さい<small>あわせる・わける・たしざん（10まで）</small></button>
+    <button class="age-btn" data-age="3"><img src="img/ichigo.webp" alt="">3さい<small>かぞえる・くらべる・すうじ（10まで）</small></button>
+    <button class="age-btn" data-age="6"><span id="age6-icon"></span>6さい<small>たしざん・ひきざん・とけい</small></button>
   </div>
   <p class="note">試作版：問題は各話の算数のテーマに合わせて自動で作っています。<br>キャラクターはオリジナルです。</p>
 </section>
@@ -205,7 +240,8 @@
 
 <!-- できた -->
 <section id="s-done" class="screen">
-  <img class="done-panda" src="img/chara-sit.webp" alt="">
+  <img class="done-panda" id="done-pic" src="img/chara-sit.webp" alt="">
+  <div class="level-up" id="level-up"></div>
   <div class="big-star" id="done-star">⭐</div>
   <div class="result" id="done-text"></div>
   <div>
@@ -225,24 +261,44 @@ const COLORS = ["", "#7fc8c2", "#f4a3a8", "#b9a6e8", "#f6c667", "#8fc98f",
 
 /* ===== 話のデータ（あとで実際の回に合わせて書き換える） =====
    kinds: その話で出す問題の種類。n: その話の中心になる数 */
+/* lv: レベル。星の記録は「年齢-並び順」で残すので、新しい話はいつも後ろに足す */
 const EPISODES = {
   3: [
-    { title: "いち",   n: 1, kinds: ["tapcount", "count", "match"] },
-    { title: "に",     n: 2, kinds: ["tapcount", "count", "match", "more"] },
-    { title: "さん",   n: 3, kinds: ["tapcount", "count", "match", "more"] },
-    { title: "よん",   n: 4, kinds: ["tapcount", "count", "match", "more"] },
-    { title: "ご",     n: 5, kinds: ["tapcount", "count", "match", "more"] },
-    { title: "どっちが おおい？", n: 5, kinds: ["more", "less", "count"] },
+    { lv: 1, title: "いち",   n: 1, kinds: ["tapcount", "count", "match"] },
+    { lv: 1, title: "に",     n: 2, kinds: ["tapcount", "count", "match", "more"] },
+    { lv: 1, title: "さん",   n: 3, kinds: ["tapcount", "count", "match", "more"] },
+    { lv: 1, title: "よん",   n: 4, kinds: ["tapcount", "count", "match", "more"] },
+    { lv: 1, title: "ご",     n: 5, kinds: ["tapcount", "count", "match", "more"] },
+    { lv: 1, title: "どっちが おおい？", n: 5, kinds: ["more", "less", "count"] },
+    { lv: 2, title: "ろく・なな", n: 7, min: 6, kinds: ["tapcount", "count", "match"] },
+    { lv: 2, title: "はち・きゅう・じゅう", n: 10, min: 8, kinds: ["tapcount", "count", "match"] },
+    { lv: 2, title: "どっちが おおい？（10まで）", n: 10, kinds: ["more", "less", "count"] },
+    { lv: 3, title: "すうじは どれ？", n: 10, kinds: ["numread"] },
+    { lv: 3, title: "つぎは なに？", n: 10, kinds: ["next"] },
+    { lv: 3, title: "ふえると・へると", n: 9, kinds: ["plus1", "minus1"] },
   ],
   6: [
-    { title: "5を わけよう",       n: 5,  kinds: ["split"] },
-    { title: "あわせて いくつ",     n: 10, kinds: ["add"] },
-    { title: "のこりは いくつ",     n: 10, kinds: ["sub"] },
-    { title: "10を つくろう",      n: 10, kinds: ["make10"] },
-    { title: "10と いくつ",        n: 20, kinds: ["teen"] },
-    { title: "いくつ ちがう？",     n: 10, kinds: ["diff"] },
+    { lv: 1, title: "5を わけよう",       n: 5,  kinds: ["split"] },
+    { lv: 1, title: "あわせて いくつ",     n: 10, kinds: ["add"] },
+    { lv: 1, title: "のこりは いくつ",     n: 10, kinds: ["sub"] },
+    { lv: 1, title: "10を つくろう",      n: 10, kinds: ["make10"] },
+    { lv: 1, title: "10と いくつ",        n: 20, kinds: ["teen"] },
+    { lv: 1, title: "いくつ ちがう？",     n: 10, kinds: ["diff"] },
+    { lv: 2, title: "くりあがりの たしざん", n: 18, kinds: ["addc"] },
+    { lv: 2, title: "くりさがりの ひきざん", n: 18, kinds: ["subc"] },
+    { lv: 2, title: "3つの かずの けいさん", n: 10, kinds: ["three"] },
+    { lv: 2, title: "かずの ならび（20まで）", n: 20, kinds: ["seq20"] },
+    { lv: 3, title: "なんじ？",           n: 12, kinds: ["clock"] },
+    { lv: 3, title: "なんじはん？",       n: 12, kinds: ["clockhalf"] },
+    { lv: 3, title: "100までの かず",     n: 99, kinds: ["hundred"] },
+    { lv: 3, title: "おはなしの もんだい", n: 10, kinds: ["story"] },
   ],
 };
+const LEVEL_NAMES = {
+  3: ["", "5まで かぞえる", "10まで かぞえる", "すうじと じゅんばん"],
+  6: ["", "10までの けいさん", "20までの けいさん", "とけいと 100までの かず"],
+};
+const REWARDS = ["", "medal", "trophy", "crown"];   // レベルを全部あそぶともらえる絵
 const QUESTIONS_PER_EP = 5;
 
 /* ===== 道具 ===== */
@@ -251,6 +307,12 @@ const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = a => a[rnd(0, a.length - 1)];
 const KANA = ["ぜろ","いち","に","さん","よん","ご","ろく","なな","はち","きゅう","じゅう"];
+const TENS = ["", "じゅう", "にじゅう", "さんじゅう", "よんじゅう", "ごじゅう", "ろくじゅう", "ななじゅう", "はちじゅう", "きゅうじゅう"];
+/* 99までの読み（声に出す用） */
+const yomi = n => n <= 10 ? KANA[n] : TENS[Math.floor(n / 10)] + (n % 10 ? KANA[n % 10] : "");
+const HOURS = ["", "いちじ", "にじ", "さんじ", "よじ", "ごじ", "ろくじ", "しちじ", "はちじ", "くじ", "じゅうじ", "じゅういちじ", "じゅうにじ"];
+const KO = ["", "いっこ", "にこ", "さんこ", "よんこ", "ごこ", "ろっこ", "ななこ", "はっこ", "きゅうこ", "じゅっこ"];
+const DAI = ["", "いちだい", "にだい", "さんだい", "よんだい", "ごだい", "ろくだい", "ななだい", "はちだい", "きゅうだい", "じゅうだい"];
 
 function say(text) {
   if (!("speechSynthesis" in window)) return;
@@ -270,15 +332,21 @@ function say(text) {
 const ITEMS = [
   { id: "ringo", name: "りんご" }, { id: "ichigo", name: "いちご" }, { id: "hoshi", name: "ほし" },
   { id: "donguri", name: "どんぐり" }, { id: "sakana", name: "さかな" }, { id: "tentou", name: "てんとうむし" },
-  { id: "chou", name: "ちょうちょ" },
+  { id: "chou", name: "ちょうちょ" }, { id: "mikan", name: "みかん" }, { id: "hiyoko", name: "ひよこ" },
+  { id: "kuruma", name: "くるま" }, { id: "ball", name: "ボール" }, { id: "ame", name: "あめ" },
+  { id: "kujira", name: "くじら" }, { id: "usagi", name: "うさぎ" }, { id: "zou", name: "ぞう" },
+  { id: "onigiri", name: "おにぎり" }, { id: "densha", name: "でんしゃ" },
 ];
-function pics(k, item, size) {
+/* k個の絵。gone 個は「いなくなった」うすい絵にする（後ろから） */
+function pics(k, item, size, gone = 0) {
   const wrap = document.createElement("div");
   wrap.className = "pics";
-  wrap.style.setProperty("--s", (size || (k > 3 ? 96 : 120)) + "px");
+  const s = size || (k > 5 ? 84 : k > 3 ? 96 : 120);
+  // 6こ以上は5こずつ2段に並ぶよう、スマホでは画面幅に合わせて縮める
+  wrap.style.setProperty("--s", `min(${s}px, ${k > 5 ? 16 : 27}vw)`);
   for (let i = 0; i < k; i++) {
     const p = document.createElement("div");
-    p.className = "pic";
+    p.className = "pic" + (i >= k - gone ? " gone" : "");
     p.innerHTML = `<img src="img/${item.id}.webp" alt="">`;
     wrap.appendChild(p);
   }
@@ -286,7 +354,7 @@ function pics(k, item, size) {
 }
 
 function blocks(k, opts = {}) {
-  if (opts.item) return pics(k, opts.item, opts.size);
+  if (opts.item) return pics(k, opts.item, opts.size, opts.gone);
   const size = opts.size || (k > 10 ? 30 : k > 5 ? 38 : 46);
   const color = COLORS[Math.min(opts.colorOf || k, 10)] || COLORS[10];
   const wrap = document.createElement("div");
@@ -330,12 +398,12 @@ function numChoices(c, lo, hi, m = 3) {
 /* ===== 問題を作る ===== */
 const GEN = {
   /* 3歳 */
-  tapcount(n) {
-    const k = rnd(Math.max(1, n - 1), n), item = pick(ITEMS);
+  tapcount(n, ep = {}) {
+    const k = rnd(ep.min || Math.max(1, n - 1), n), item = pick(ITEMS);
     return { type: "tap", k, item, text: "さわって かぞえよう", speech: `${item.name}を ひとつずつ さわって、かぞえてみよう` };
   },
-  count(n) {
-    const k = rnd(1, n), item = pick(ITEMS);
+  count(n, ep = {}) {
+    const k = rnd(ep.min || 1, n), item = pick(ITEMS);
     return {
       text: `${item.name}は いくつ？`, speech: `${item.name}は いくつ あるかな？`,
       visual: [group(k, undefined, { item })],
@@ -343,13 +411,14 @@ const GEN = {
       okSpeech: `そう、${KANA[k]}！`,
     };
   },
-  match(n) {
-    const k = rnd(1, n), item = pick(ITEMS);
+  match(n, ep = {}) {
+    const k = rnd(ep.min || 1, n), item = pick(ITEMS);
     return {
       item,
       text: "おなじ かずは どれ？", speech: `この すうじと おなじ かずの ${item.name}は どれかな？ ${KANA[k]}`,
       visual: [Object.assign(document.createElement("div"), { innerHTML: `<div style="font-size:120px;font-weight:bold;line-height:1;color:#e2556f;text-shadow:0 5px 0 #fff">${k}</div>` })],
-      pickGroups: numChoices(k, 1, Math.max(3, n)).map(x => ({ k: x, ok: x === k })),
+      // 6こ以上の絵を3組ならべると画面に入らないので、2組から選ぶ
+      pickGroups: numChoices(k, 1, Math.max(3, n), n > 5 ? 2 : 3).map(x => ({ k: x, ok: x === k })),
       okSpeech: `そう、${KANA[k]}！`,
     };
   },
@@ -433,7 +502,215 @@ const GEN = {
       okSpeech: `そう！ ${KANA[c]} ちがう`,
     };
   },
+
+  /* ===== 3歳 レベル3 ===== */
+  numread(n) {
+    const k = rnd(1, n);
+    return {
+      text: `「${KANA[k]}」は どれ？`, speech: `${KANA[k]}の すうじは どれかな？`,
+      visual: [hearEl()],
+      choices: numChoices(k, 1, n, 3).map(x => ({ html: x, ok: x === k, speak: KANA[x] })),
+      okSpeech: `そう、${KANA[k]}！`,
+    };
+  },
+  next(n) {
+    const s = rnd(1, n - 3), c = s + 3;
+    return {
+      text: "つぎは なに？", speech: `${KANA[s]}、${KANA[s + 1]}、${KANA[s + 2]}、つぎは なにかな？`,
+      visual: [seqEl([s, s + 1, s + 2, null])],
+      choices: numChoices(c, 1, n, 3).map(x => ({ html: dots(x) + x, ok: x === c, speak: KANA[x] })),
+      okSpeech: `そう！ ${KANA[s + 2]}の つぎは ${KANA[c]}`,
+    };
+  },
+  plus1(n) {
+    const k = rnd(1, n - 1), item = pick(ITEMS), c = k + 1;
+    return {
+      text: "ひとつ ふえると？", speech: `${item.name}が ${KANA[k]}。ひとつ ふえると、いくつ？`,
+      visual: [group(k, k, { item, size: 64 }), opEl("＋"), group(1, 1, { item, size: 64 })],
+      choices: numChoices(c, 1, 10, 3).map(x => ({ html: dots(x) + x, ok: x === c, speak: KANA[x] })),
+      okSpeech: `そう！ ${KANA[k]}より ひとつ おおいと ${KANA[c]}`,
+    };
+  },
+  minus1(n) {
+    const k = rnd(2, n), item = pick(ITEMS), c = k - 1;
+    const g = group(k, undefined, { item, size: 64, gone: 1 });
+    return {
+      text: "ひとつ へると？", speech: `${item.name}が ${KANA[k]}。ひとつ いなくなると、いくつ？`,
+      visual: [g],
+      choices: numChoices(c, 1, 9, 3).map(x => ({ html: dots(x) + x, ok: x === c, speak: KANA[x] })),
+      okSpeech: `そう！ ${KANA[k]}より ひとつ すくないと ${KANA[c]}`,
+    };
+  },
+
+  /* ===== 6歳 レベル2 ===== */
+  addc() {
+    const a = rnd(2, 9), b = rnd(Math.max(2, 11 - a), 9), c = a + b, fill = 10 - a;
+    return {
+      text: `${a} ＋ ${b} ＝ □`, speech: `${KANA[a]} たす ${KANA[b]}は？`,
+      visual: [group(a, a, { size: 32 }), opEl("＋"), group(b, b, { size: 32 })],
+      choices: numChoices(c, 11, 18, 4).map(x => ({ html: x, ok: x === c, speak: yomi(x) })),
+      okSpeech: `そう！ ${KANA[a]}と ${KANA[fill]}で じゅう。のこりの ${KANA[b - fill]}で ${yomi(c)}`,
+    };
+  },
+  subc() {
+    const a = rnd(11, 18), ones = a - 10, b = rnd(ones + 1, 9), c = a - b;
+    return {
+      text: `${a} − ${b} ＝ □`, speech: `${yomi(a)}から ${KANA[b]} とると、のこりは？`,
+      visual: [group(c, "のこり", { colorOf: 10, ghost: b, size: 32 })],
+      choices: numChoices(c, 1, 9, 4).map(x => ({ html: x, ok: x === c, speak: KANA[x] })),
+      okSpeech: `そう！ じゅうから ${KANA[b]} とって ${KANA[10 - b]}。${KANA[ones]}と あわせて ${KANA[c]}`,
+    };
+  },
+  three() {
+    const t = rnd(0, 2);
+    let a, b, c, r, sign1, sign2, sp;
+    if (t === 0) { a = rnd(1, 5); b = rnd(1, 8 - a); c = rnd(1, 9 - a - b); r = a + b + c; sign1 = "＋"; sign2 = "＋"; sp = `${KANA[a]} たす ${KANA[b]} たす ${KANA[c]}は？`; }
+    else if (t === 1) { a = rnd(1, 6); b = rnd(1, 9 - a); c = rnd(1, a + b - 1); r = a + b - c; sign1 = "＋"; sign2 = "−"; sp = `${KANA[a]} たす ${KANA[b]} ひく ${KANA[c]}は？`; }
+    else { a = rnd(4, 10); b = rnd(1, a - 2); c = rnd(1, a - b - 1); r = a - b - c; sign1 = "−"; sign2 = "−"; sp = `${KANA[a]} ひく ${KANA[b]} ひく ${KANA[c]}は？`; }
+    return {
+      text: `${a} ${sign1} ${b} ${sign2} ${c} ＝ □`, speech: sp + " まえから じゅんばんに けいさんしよう",
+      visual: [group(a, a, { size: 30 }), opEl(sign1), group(b, b, { size: 30 }), opEl(sign2), group(c, c, { size: 30 })],
+      choices: numChoices(r, 0, 10, 4).map(x => ({ html: x, ok: x === r, speak: KANA[x] })),
+      okSpeech: `そう！ こたえは ${KANA[r]}`,
+    };
+  },
+  seq20() {
+    const d = pick([1, 1, 2, -1]);
+    const a = d > 0 ? rnd(0, 20 - 3 * d) : rnd(3, 20);
+    const nums = [0, 1, 2, 3].map(i => a + i * d), hole = rnd(1, 3), c = nums[hole];
+    const shown = nums.map((x, i) => i === hole ? null : x);
+    const hint = d === 2 ? "2つずつ ふえているよ" : d === -1 ? "ひとつずつ へっているよ" : "ひとつずつ ふえているよ";
+    return {
+      text: "□に はいる かずは？", speech: shown.map(x => x === null ? "なに" : yomi(x)).join("、") + `。${hint}`,
+      visual: [seqEl(shown)],
+      choices: numChoices(c, 0, 20, 4).map(x => ({ html: x, ok: x === c, speak: yomi(x) })),
+      okSpeech: `そう！ ${yomi(c)}`,
+    };
+  },
+
+  /* ===== 6歳 レベル3 ===== */
+  clock() {
+    // 半分くらいは、毎日のくらしの場面の絵といっしょに出す
+    const sc = Math.random() < 0.6 ? pick(SCENES) : null;
+    const h = sc ? sc.h : rnd(1, 12);
+    const others = shuffle([h - 1, h + 1, h + 2, h - 2, (h + 6) % 12].map(x => ((x + 11) % 12) + 1).filter(x => x !== h));
+    const opts = shuffle([h, others[0], others[1]]);
+    const vis = [clockEl(h, 0)];
+    if (sc) vis.unshift(sceneEl(sc));
+    return {
+      text: sc ? `${sc.label}。なんじ？` : "なんじ？",
+      speech: (sc ? `${sc.label}。` : "") + "とけいを みて。みじかい はりが さしているのは、なんじかな？",
+      visual: vis,
+      choices: opts.map(x => ({ html: timeHtml(x, 0), ok: x === h, speak: HOURS[x] })),
+      okSpeech: `そう！ ${HOURS[h]}`,
+    };
+  },
+  clockhalf() {
+    const h = rnd(1, 12), half = Math.random() < 0.7, m = half ? 30 : 0;
+    const nh = h % 12 + 1;
+    // よくあるまちがい：はんのとき、みじかい はりの つぎの数を よんでしまう
+    const cand = [[h, m], [h, half ? 0 : 30], [nh, 30], [nh, 0], [((h + 10) % 12) + 1, m]];
+    const seen = new Set(), opts = [];
+    for (const [hh, mm] of cand) { const k = hh + ":" + mm; if (!seen.has(k) && opts.length < 3) { seen.add(k); opts.push([hh, mm]); } }
+    return {
+      text: "なんじ？",
+      speech: half ? "ながい はりが したの ろくを さしているよ。なんじはん かな？" : "ながい はりが うえの じゅうにを さしているよ。なんじ かな？",
+      visual: [clockEl(h, m)],
+      choices: shuffle(opts).map(([hh, mm]) => ({ html: timeHtml(hh, mm), ok: hh === h && mm === m, speak: HOURS[hh] + (mm ? "はん" : "") })),
+      okSpeech: `そう！ ${HOURS[h]}${half ? "はん。みじかい はりは、" + yomi(h) + "と " + yomi(nh) + "の あいだ" : ""}`,
+    };
+  },
+  hundred() {
+    const t = rnd(2, 9), o = rnd(0, 9), c = t * 10 + o;
+    const cand = [c, o > 0 && o !== t ? o * 10 + t : null, c + 10, c - 10, c + 1, c - 1]
+      .filter(x => x !== null && x >= 10 && x <= 99);
+    const opts = shuffle([...new Set(cand)].slice(0, 4));
+    return {
+      text: "ぜんぶで いくつ？", speech: "じゅうの まとまりと、ばらが あるよ。ぜんぶで いくつ？",
+      visual: [tensEl(t, o)],
+      choices: opts.map(x => ({ html: x, ok: x === c, speak: yomi(x) })),
+      okSpeech: `そう！ じゅうが ${KANA[t]}つで ${TENS[t]}、ばらが ${KANA[o]}で ${yomi(c)}`,
+    };
+  },
+  story() {
+    const food = ["ringo", "ichigo", "mikan", "ame", "onigiri"].map(id => ITEMS.find(x => x.id === id));
+    const car = Math.random() < 0.25, item = car ? ITEMS.find(x => x.id === "kuruma") : pick(food);
+    const U = car ? DAI : KO, u = car ? "だい" : "こ", plus = Math.random() < 0.5;
+    let a, b, c, text, speech, vis;
+    if (plus) {
+      a = rnd(2, 6); b = rnd(1, Math.min(4, 9 - a)); c = a + b;
+      text = car ? `くるまが ${a}${u}。${b}${u} きました。ぜんぶで？` : `${item.name}が ${a}${u}。${b}${u} もらうと？`;
+      speech = car ? `くるまが ${U[a]} とまっています。${U[b]} きました。ぜんぶで なんだい？`
+                   : `${item.name}が ${U[a]} あります。${U[b]} もらうと、ぜんぶで いくつ？`;
+      vis = [group(a, undefined, { item, size: 56 }), opEl("＋"), group(b, undefined, { item, size: 56 })];
+    } else {
+      a = rnd(4, 9); b = rnd(1, a - 2); c = a - b;
+      text = car ? `くるまが ${a}${u}。${b}${u} でていくと？` : `${item.name}が ${a}${u}。${b}${u} たべると？`;
+      speech = car ? `くるまが ${U[a]} とまっています。${U[b]} でていきました。のこりは なんだい？`
+                   : `${item.name}が ${U[a]} あります。${U[b]} たべると、のこりは いくつ？`;
+      vis = [group(a, undefined, { item, size: 56, gone: b })];
+    }
+    return {
+      text, speech, visual: vis,
+      choices: numChoices(c, 1, 10, 4).map(x => ({ html: x, ok: x === c, speak: U[x] })),
+      okSpeech: `そう！ ${plus ? "ぜんぶで" : "のこりは"} ${U[c]}`,
+    };
+  },
 };
+
+/* くらしの場面（とけい用）。h はその場面のよくある時刻 */
+const SCENES = [
+  { id: "okiru", label: "あさ おきる", h: 7 }, { id: "iku", label: "がっこうに いく", h: 8 },
+  { id: "ohiru", label: "おひるごはん", h: 12 }, { id: "oyatsu", label: "おやつ", h: 3 },
+  { id: "kaeru", label: "おうちに かえる", h: 4 }, { id: "bangohan", label: "ばんごはん", h: 6 },
+  { id: "ofuro", label: "おふろ", h: 7 }, { id: "neru", label: "よる ねる", h: 9 },
+];
+function sceneEl(sc) {
+  const d = document.createElement("div"); d.className = "scene";
+  d.innerHTML = `<img src="img/t-${sc.id}.webp" alt="">`;
+  return d;
+}
+/* アナログ時計。みじかい はり（じ）は赤、ながい はり（ふん）は青 */
+function clockEl(h, m) {
+  const ha = ((h % 12) + m / 60) * 30, ma = m * 6;
+  let nums = "";
+  for (let i = 1; i <= 12; i++) {
+    const r = (i * 30 - 90) * Math.PI / 180;
+    nums += `<text x="${100 + 72 * Math.cos(r)}" y="${100 + 72 * Math.sin(r) + 8}" text-anchor="middle" font-size="22" font-weight="bold" fill="#3b3a36">${i}</text>`;
+  }
+  let ticks = "";
+  for (let i = 0; i < 60; i++) {
+    const r = i * 6 * Math.PI / 180, big = i % 5 === 0, r1 = big ? 86 : 89;
+    ticks += `<line x1="${100 + r1 * Math.sin(r)}" y1="${100 - r1 * Math.cos(r)}" x2="${100 + 93 * Math.sin(r)}" y2="${100 - 93 * Math.cos(r)}" stroke="#8a857a" stroke-width="${big ? 3 : 1.4}"/>`;
+  }
+  const d = document.createElement("div"); d.className = "clock";
+  d.innerHTML = `<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="96" fill="#fff" stroke="#f2a66b" stroke-width="7"/>${ticks}${nums}
+    <line x1="100" y1="100" x2="100" y2="22" stroke="#5b8def" stroke-width="7" stroke-linecap="round" transform="rotate(${ma} 100 100)"/>
+    <line x1="100" y1="100" x2="100" y2="50" stroke="#e2556f" stroke-width="10" stroke-linecap="round" transform="rotate(${ha} 100 100)"/>
+    <circle cx="100" cy="100" r="7" fill="#3b3a36"/></svg>`;
+  return d;
+}
+const timeHtml = (h, m) => `<span class="tm">${h}じ${m ? "はん" : ""}</span>`;
+/* 10のまとまり t本と、ばら o個 */
+function tensEl(t, o) {
+  const d = document.createElement("div"); d.className = "tens";
+  const col = COLORS[7];
+  for (let i = 0; i < t; i++) d.insertAdjacentHTML("beforeend", `<span class="bar10">${`<i style="background:${col}"></i>`.repeat(10)}</span>`);
+  if (o) d.insertAdjacentHTML("beforeend", `<span class="ones">${`<i style="background:${COLORS[4]}"></i>`.repeat(o)}</span>`);
+  return d;
+}
+/* 数のならび。null は □ */
+function seqEl(arr) {
+  const d = document.createElement("div"); d.className = "seq";
+  d.innerHTML = arr.map(x => x === null ? `<b class="q">？</b>` : `<b>${x}</b>`).join("");
+  return d;
+}
+function hearEl() {
+  const d = document.createElement("div"); d.className = "hear";
+  d.innerHTML = `<img src="img/chara-wave.webp" alt=""><span>よく きいてね</span>`;
+  d.onclick = () => say(qs[qi].speech);
+  return d;
+}
 function opEl(t) { const e = document.createElement("div"); e.className = "op"; e.textContent = t; return e; }
 
 /* ===== 進み具合（この端末に保存） ===== */
@@ -445,6 +722,8 @@ const saveStars = (age, i, s) => {
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
 };
 const getStars = (age, i) => store[age + "-" + i] || 0;
+const levelCleared = (age, lv) => EPISODES[age].every((ep, i) => ep.lv !== lv || getStars(age, i) > 0);
+const allCleared = age => EPISODES[age].every((ep, i) => getStars(age, i) > 0);
 
 /* ===== 画面の切り替え ===== */
 let age = 3, epIdx = 0, qs = [], qi = 0, misses = 0, locked = false;
@@ -460,15 +739,27 @@ $("#speak").onclick = () => say(qs[qi].speech);
 function renderList() {
   $("#list-title").textContent = age === 3 ? "3さい の おはなし" : "6さい の おはなし";
   const grid = $("#ep-grid"); grid.innerHTML = "";
+  let lastLv = 0;
   EPISODES[age].forEach((ep, i) => {
+    if (ep.lv !== lastLv) {
+      lastLv = ep.lv;
+      const h = document.createElement("div"); h.className = "lv-head";
+      const got = levelCleared(age, ep.lv);
+      h.innerHTML = `<span class="badge">レベル${ep.lv}</span><span>${LEVEL_NAMES[age][ep.lv]}</span>`
+        + `<img class="${got ? "" : "yet"}" src="img/reward-${REWARDS[ep.lv]}.webp" alt="">`
+        + (got ? "" : `<span class="got">ぜんぶ あそぶと もらえるよ</span>`);
+      grid.appendChild(h);
+    }
     const b = document.createElement("button");
     b.className = "ep";
     const th = document.createElement("div"); th.className = "thumb";
     if (age === 3) {
       const t = pics(1, ITEMS[i % ITEMS.length], 64);
+      t.style.setProperty("--s", "64px");
       th.appendChild(t);
     } else {
-      th.appendChild(blocks(5, { size: 22, colorOf: (i * 2) % 10 + 1 }));
+      th.appendChild(ep.kinds[0].startsWith("clock") ? Object.assign(clockEl(3 + i % 9, ep.kinds[0] === "clock" ? 0 : 30), { style: "width:64px" })
+        : blocks(5, { size: 22, colorOf: (i * 2) % 10 + 1 }));
     }
     const s = getStars(age, i);
     const info = document.createElement("div");
@@ -485,7 +776,7 @@ function startEp(i) {
   // 種類を順番にまわして5問
   const kinds = [];
   for (let k = 0; k < QUESTIONS_PER_EP; k++) kinds.push(ep.kinds[k % ep.kinds.length]);
-  qs = kinds.map(k => GEN[k](ep.n));
+  qs = kinds.map(k => GEN[k](ep.n, ep));
   show("s-quiz");
   renderQ();
 }
@@ -505,7 +796,7 @@ function renderQ() {
 
   if (q.type === "tap") {
     // さわって数える：さわった順に番号を言う
-    const g = blocks(q.k, { size: 120, item: q.item });
+    const g = blocks(q.k, { size: q.k > 5 ? 96 : 120, item: q.item });
     let count = 0;
     [...g.children].forEach(b => {
       b.classList.add("tapable");
@@ -522,7 +813,8 @@ function renderQ() {
     (q.visual || []).forEach(v => vis.appendChild(v));
     const row = q.visual ? ch : vis;
     q.pickGroups.forEach(p => {
-      const g = group(p.k, undefined, { item: q.item, size: q.item ? (q.visual ? 60 : 84) : undefined });
+      const big = Math.max(...q.pickGroups.map(x => x.k)) > 5;
+      const g = group(p.k, undefined, { item: q.item, size: q.item ? (q.visual ? (big ? 40 : 60) : (big ? 50 : 84)) : undefined });
       g.classList.add("pick");
       g.onclick = () => answer(g, p.ok, KANA[p.k], q.okSpeech);
       row.appendChild(g);
@@ -570,11 +862,23 @@ function correct() {
 function finish() {
   // まちがいの数で星1〜3。まちがえても星は必ず1つもらえる
   const stars = misses === 0 ? 3 : misses <= 2 ? 2 : 1;
+  const lv = EPISODES[age][epIdx].lv, before = levelCleared(age, lv), allBefore = allCleared(age);
   saveStars(age, epIdx, stars);
+  // レベルの話を全部あそび終えたときだけ、ごほうびの絵を出す
+  const lu = $("#level-up"), pic = $("#done-pic");
+  lu.classList.remove("on"); pic.src = "img/chara-sit.webp";
+  let extra = "";
+  if (!allBefore && allCleared(age)) {
+    pic.src = "img/reward-banzai.webp"; lu.textContent = "ぜんぶの レベル クリア！"; lu.classList.add("on");
+    extra = " ぜんぶの レベルを クリアしたよ！";
+  } else if (!before && levelCleared(age, lv)) {
+    pic.src = `img/reward-${REWARDS[lv]}.webp`; lu.textContent = `レベル${lv} クリア！`; lu.classList.add("on");
+    extra = ` レベル${KANA[lv]} クリア！ ごほうびが もらえたよ`;
+  }
   $("#done-star").textContent = "⭐".repeat(stars);
   $("#done-text").textContent = stars === 3 ? "ぜんぶ できたね！" : "よく がんばったね！";
   show("s-done"); Sound.play("clear");
-  say(stars === 3 ? "すごい！ ぜんぶ できたね！" : "よく がんばったね！");
+  say((stars === 3 ? "すごい！ ぜんぶ できたね！" : "よく がんばったね！") + extra);
 }
 
 ["#snd-home", "#snd-list", "#snd-quiz"].forEach(id => Sound.attach($(id)));
