@@ -187,7 +187,41 @@
   .hear img { height: 140px; }
   .level-up { font-size: 36px; font-weight: bold; color: #e2556f; margin: 0 0 10px; display: none; }
   .level-up.on { display: block; animation: pop .5s ease-out; }
+  /* レベル4・5で足した部品 */
+  .choices { position: relative; z-index: 4; }   /* リスが答えに かぶさらないよう、答えを手前にする */
+  #qtext, .ep .ttl, .lv-head span { word-break: keep-all; overflow-wrap: anywhere; }
+  .tens .off { opacity: .28; }
+  .visual:has(.tens ~ .tens) { gap: 8px; flex-wrap: nowrap; }
+  .visual:has(.tens ~ .tens) .tens { gap: 4px; }
+  .tm2 { font-size: 30px; line-height: 1.15; text-align: center; white-space: nowrap; }
+  .wide { width: min(560px, 90vw); align-self: center; }
+  .line { display: flex; justify-content: space-between; align-items: flex-end; }
+  .line span { width: 15.5%; display: flex; justify-content: center; }
+  .line img { width: 100%; }
+  .maekara { text-align: center; font-size: 18px; font-weight: bold; color: var(--sub); margin-top: 8px; align-self: center; white-space: nowrap; }
+  .lamps { display: flex; gap: 6px; margin: auto; }
+  .lamps i { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #c9c2b4; background: #fff; }
+  .lamps i.on { background: #f2a66b; border-color: #d98645; }
+  .bundles { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-self: center; max-width: min(560px, 90vw); }
+  .bundle { background: #fff; border-radius: 14px; padding: 6px; box-shadow: 0 3px 0 #e4dccb; display: inline-flex; gap: 2px; }
+  .plates { display: flex; gap: 14px; align-self: center; }
+  .plates i { width: 74px; height: 40px; border-radius: 50%; background: #fff; border: 4px solid #cfe0f7; box-shadow: 0 3px 0 #e4dccb; }
+  .rows { display: grid; gap: 14px; align-self: center; background: #fff; border-radius: 18px; padding: 14px; box-shadow: 0 3px 0 #e4dccb; }
+  .rows div { display: flex; gap: 3px; align-items: center; }
+  .rows b { font-size: 24px; width: 32px; }
+  .solo, .tiles { align-self: center; }
+  .unit { align-self: center; text-align: center; font-size: 16px; font-weight: bold; color: var(--sub); }
+  .shelf { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: #e9cfa6; padding: 6px; border-radius: 16px; align-self: center; }
+  .shelf span { width: 78px; height: 66px; background: #fffaf0; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .sw { width: 54px; height: 40px; border-radius: 8px; border: 2px solid rgba(0,0,0,.2); }
+  .graph { display: flex; gap: 10px; align-items: flex-end; align-self: center; background: #fff; border-radius: 18px; padding: 10px 14px; box-shadow: 0 3px 0 #e4dccb; }
+  .graph div { display: flex; flex-direction: column; align-items: center; width: 52px; }
+  .graph span { height: 30px; display: flex; align-items: center; }
+  .graph b { border-top: 3px solid var(--ink); width: 100%; text-align: center; padding-top: 4px; margin-top: 3px; }
+  .choice svg { margin: auto; }
   @media (max-width: 520px) {
+    .tm2 { font-size: 24px; }
+    .lamps { gap: 3px; } .lamps i { width: 20px; height: 20px; }
     .seq b { min-width: 56px; height: 68px; font-size: 36px; }
     .tm { font-size: 26px; }
     .tens i { width: 15px; height: 12px; }
@@ -207,7 +241,7 @@
   <button class="sound-btn" id="snd-home"></button>
   <div class="age-row">
     <button class="age-btn" data-age="3"><img src="img/ichigo.webp" alt="">3さい<small>かぞえる・くらべる・すうじ（10まで）</small></button>
-    <button class="age-btn" data-age="6"><span id="age6-icon"></span>6さい<small>たしざん・ひきざん・とけい</small></button>
+    <button class="age-btn" data-age="6"><span id="age6-icon"></span>6さい<small>たしざん・ひきざん・とけい・かたち</small></button>
   </div>
   <p class="note">試作版：問題は各話の算数のテーマに合わせて自動で作っています。<br>キャラクターはオリジナルです。</p>
 </section>
@@ -292,13 +326,30 @@ const EPISODES = {
     { lv: 3, title: "なんじはん？",       n: 12, kinds: ["clockhalf"] },
     { lv: 3, title: "100までの かず",     n: 99, kinds: ["hundred"] },
     { lv: 3, title: "おはなしの もんだい", n: 10, kinds: ["story"] },
+    { lv: 4, title: "なんばんめ？",        n: 6,   kinds: ["nth", "nthfirst", "nthwho"], icon: () => imgOf(ITEMS[13], 60) },
+    { lv: 4, title: "100までの ならび",    n: 100, kinds: ["seq100", "numline"] },
+    { lv: 4, title: "おおきいのは どっち？", n: 99, kinds: ["bigger"] },
+    { lv: 4, title: "おおきい かずの けいさん", n: 100, kinds: ["tensop", "twoone"] },
+    { lv: 4, title: "100より おおきい かず", n: 120, kinds: ["over100", "seqover"] },
+    { lv: 4, title: "2ずつ・5ずつ",        n: 25,  kinds: ["bundle"] },
+    { lv: 4, title: "おなじ かずずつ わけよう", n: 16, kinds: ["share", "share2"] },
+    { lv: 4, title: "0の けいさん",        n: 9,   kinds: ["zero"] },
+    { lv: 4, title: "ちがいは？ しきは？",  n: 9,   kinds: ["storydiff", "formula"] },
+    { lv: 5, title: "なんじ なんぷん？",    n: 12,  kinds: ["clockmin"] },
+    { lv: 5, title: "さんかく・しかく・まる", n: 4, kinds: ["shape", "corner"], icon: () => shapeSvg("tri", 0, "#f6c667", "width:64px") },
+    { lv: 5, title: "はこと つつと ボール", n: 4,   kinds: ["solid", "trace", "solidprop"], icon: () => solidSvg("tsutsu", "width:64px") },
+    { lv: 5, title: "かたちづくり",        n: 8,   kinds: ["tile"], icon: () => tilesEl(TILES[4], true).innerHTML.replace(/width:[^"]*"/, 'width:64px"') },
+    { lv: 5, title: "うえ・した・ひだり・みぎ", n: 9, kinds: ["place", "place2"], icon: () => svg(64, 64, '<path d="M32,4 L42,18 H36 V28 H46 V22 L60,32 L46,42 V36 H36 V46 H42 L32,60 L22,46 H28 V36 H18 V42 L4,32 L18,22 V28 H28 V18 H22 Z" fill="#5b8def"/>', "width:64px") },
+    { lv: 5, title: "ながさくらべ",        n: 9,   kinds: ["longest", "lencount"], icon: () => gridSvg(5, 3, [[0, 0, "#f4a3a8"], [1, 0, "#f4a3a8"], [2, 0, "#f4a3a8"], [3, 0, "#f4a3a8"], [0, 2, "#88b4e6"], [1, 2, "#88b4e6"]], "", "width:64px") },
+    { lv: 5, title: "ひろさと かさ",       n: 20,  kinds: ["area", "volume"], icon: () => svg(30, 34, '<path d="M4,3 H26 L23,31 H7 Z" fill="#fff" stroke="#3b3a36" stroke-width="2.5"/><path d="M5.2,11 H24.8 L22.6,29.5 H7.4 Z" fill="#88c8f0"/>', "width:52px") },
+    { lv: 5, title: "えの グラフ",         n: 7,   kinds: ["graph"], icon: () => svg(64, 64, [18, 40, 28].map((h, i) => `<rect x="${6 + i * 19}" y="${58 - h}" width="14" height="${h}" rx="3" fill="${["#f4a3a8", "#8fc98f", "#88b4e6"][i]}"/>`).join("") + '<line x1="2" y1="60" x2="62" y2="60" stroke="#3b3a36" stroke-width="3"/>', "width:64px") },
   ],
 };
 const LEVEL_NAMES = {
   3: ["", "5まで かぞえる", "10まで かぞえる", "すうじと じゅんばん"],
-  6: ["", "10までの けいさん", "20までの けいさん", "とけいと 100までの かず"],
+  6: ["", "10までの けいさん", "20までの けいさん", "とけいと 100までの かず", "おおきい かずと けいさん", "かたち・おおきさ・グラフ"],
 };
-const REWARDS = ["", "medal", "trophy", "crown"];   // レベルを全部あそぶともらえる絵
+const REWARDS = ["", "medal", "trophy", "crown", "mantle", "rocket"];   // レベルを全部あそぶともらえる絵
 const QUESTIONS_PER_EP = 5;
 
 /* ===== 道具 ===== */
@@ -308,8 +359,8 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const pick = a => a[rnd(0, a.length - 1)];
 const KANA = ["ぜろ","いち","に","さん","よん","ご","ろく","なな","はち","きゅう","じゅう"];
 const TENS = ["", "じゅう", "にじゅう", "さんじゅう", "よんじゅう", "ごじゅう", "ろくじゅう", "ななじゅう", "はちじゅう", "きゅうじゅう"];
-/* 99までの読み（声に出す用） */
-const yomi = n => n <= 10 ? KANA[n] : TENS[Math.floor(n / 10)] + (n % 10 ? KANA[n % 10] : "");
+/* 199までの読み（声に出す用） */
+const yomi = n => n >= 100 ? "ひゃく" + (n % 100 ? yomi(n % 100) : "") : n <= 10 ? KANA[n] : TENS[Math.floor(n / 10)] + (n % 10 ? KANA[n % 10] : "");
 const HOURS = ["", "いちじ", "にじ", "さんじ", "よじ", "ごじ", "ろくじ", "しちじ", "はちじ", "くじ", "じゅうじ", "じゅういちじ", "じゅうにじ"];
 const KO = ["", "いっこ", "にこ", "さんこ", "よんこ", "ごこ", "ろっこ", "ななこ", "はっこ", "きゅうこ", "じゅっこ"];
 const DAI = ["", "いちだい", "にだい", "さんだい", "よんだい", "ごだい", "ろくだい", "ななだい", "はちだい", "きゅうだい", "じゅうだい"];
@@ -692,11 +743,12 @@ function clockEl(h, m) {
 }
 const timeHtml = (h, m) => `<span class="tm">${h}じ${m ? "はん" : ""}</span>`;
 /* 10のまとまり t本と、ばら o個 */
-function tensEl(t, o) {
+/* gt本・go個 は、とったぶん（うすくする） */
+function tensEl(t, o, gt = 0, go = 0) {
   const d = document.createElement("div"); d.className = "tens";
   const col = COLORS[7];
-  for (let i = 0; i < t; i++) d.insertAdjacentHTML("beforeend", `<span class="bar10">${`<i style="background:${col}"></i>`.repeat(10)}</span>`);
-  if (o) d.insertAdjacentHTML("beforeend", `<span class="ones">${`<i style="background:${COLORS[4]}"></i>`.repeat(o)}</span>`);
+  for (let i = 0; i < t; i++) d.insertAdjacentHTML("beforeend", `<span class="bar10${i >= t - gt ? " off" : ""}">${`<i style="background:${col}"></i>`.repeat(10)}</span>`);
+  if (o) d.insertAdjacentHTML("beforeend", `<span class="ones">${Array.from({ length: o }, (_, i) => `<i class="${i >= o - go ? "off" : ""}" style="background:${COLORS[4]}"></i>`).join("")}</span>`);
   return d;
 }
 /* 数のならび。null は □ */
@@ -712,6 +764,409 @@ function hearEl() {
   return d;
 }
 function opEl(t) { const e = document.createElement("div"); e.className = "op"; e.textContent = t; return e; }
+
+/* ===== 6歳 レベル4・5で使う部品（小学校1年の算数の残り） ===== */
+const boxEl = (cls, html) => { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; return d; };
+const imgOf = (it, h) => `<img src="img/${it.id}.webp" alt="${it.name}" style="height:${h}px;max-width:${h}px;object-fit:contain">`;
+const svg = (w, h, body, css = "") => `<svg viewBox="0 0 ${w} ${h}" style="display:block;${css}">${body}</svg>`;
+const NIN = ["", "ひとり", "ふたり", "さんにん", "よにん", "ごにん"];
+/* 分の読み（いっぷん、にふん、さんぷん…）。文字は「ふん／ぷん」だけ使う */
+const PUN = ["じゅっぷん", "いっぷん", "にふん", "さんぷん", "よんぷん", "ごふん", "ろっぷん", "ななふん", "はっぷん", "きゅうふん"];
+const minYomi = m => m % 10 ? (m > 10 ? TENS[Math.floor(m / 10)] : "") + PUN[m % 10] : (m > 10 ? KANA[m / 10] : "") + PUN[0];
+const minHtml = (h, m) => `<span class="tm2">${h}じ<br>${m}${minYomi(m).slice(-2)}</span>`;
+
+/* 平らな形。kind: tri / sq / rect / maru、rot で向きを変える */
+function shapeSvg(kind, rot = 0, col = "#88b4e6", css = "width:84px") {
+  const a = `fill="${col}" stroke="#3b3a36" stroke-width="3" stroke-linejoin="round"`;
+  const body = { tri: `<polygon points="50,14 88,82 12,82" ${a}/>`, tri2: `<polygon points="18,16 18,84 86,84" ${a}/>`,
+    sq: `<rect x="20" y="20" width="60" height="60" ${a}/>`, rect: `<rect x="10" y="30" width="80" height="40" ${a}/>`,
+    maru: `<circle cx="50" cy="50" r="36" ${a}/>` }[kind];
+  return svg(100, 100, `<g transform="rotate(${rot} 50 50)">${body}</g>`, css);
+}
+/* 立体。hako / saikoro / tsutsu / ball */
+function solidSvg(kind, css = "width:92px") {
+  const s = 'stroke="#3b3a36" stroke-width="3" stroke-linejoin="round"';
+  const body = {
+    hako: `<polygon points="8,44 30,28 94,28 72,44" fill="#ffe0a3" ${s}/><polygon points="72,44 94,28 94,62 72,80" fill="#dba53c" ${s}/><rect x="8" y="44" width="64" height="36" fill="#f6c667" ${s}/>`,
+    saikoro: `<polygon points="18,36 38,18 86,18 66,36" fill="#fff" ${s}/><polygon points="66,36 86,18 86,66 66,84" fill="#d8d8d8" ${s}/><rect x="18" y="36" width="48" height="48" fill="#f4f4f4" ${s}/><circle cx="42" cy="60" r="7" fill="#e2556f"/>`,
+    tsutsu: `<path d="M24,24 V78 A26,10 0 0 0 76,78 V24" fill="#8fc98f" ${s}/><ellipse cx="50" cy="24" rx="26" ry="10" fill="#c4e6c4" ${s}/>`,
+    ball: `<circle cx="50" cy="52" r="36" fill="#f4a3a8" ${s}/><ellipse cx="38" cy="38" rx="10" ry="6" fill="#fff" opacity=".7" transform="rotate(-35 38 38)"/>`,
+  }[kind];
+  return svg(100, 100, body, css);
+}
+const SOLID_NAME = { hako: "はこの かたち", saikoro: "さいころの かたち", tsutsu: "つつの かたち", ball: "ボールの かたち" };
+
+/* いろいた。直角の さんかく（1ます の半分）を並べた形。数字は「ますの左上x, y, 向き」。向き0〜3は直角のある かど（左上・右上・右下・左下） */
+const TILES = [
+  [[0, 0, 0], [0, 0, 2]],
+  [[0, 0, 2], [1, 0, 3]],
+  [[0, 0, 2], [1, 0, 0]],
+  [[0, 0, 0], [0, 0, 2], [1, 0, 3]],
+  [[0, 0, 0], [0, 0, 2], [1, 0, 0], [1, 0, 2]],
+  [[0, 0, 2], [1, 0, 3], [0, 1, 1], [1, 1, 0]],
+  [[0, 0, 2], [1, 0, 3], [0, 1, 0], [0, 1, 2], [1, 1, 1], [1, 1, 3]],
+  [[0, 0, 2], [1, 0, 3], [0, 1, 1], [1, 1, 0], [2, 0, 2], [2, 1, 1]],
+  [[0, 0, 0], [0, 0, 2], [1, 0, 1], [1, 0, 3], [0, 1, 1], [0, 1, 3], [1, 1, 0], [1, 1, 2]],
+];
+const triPts = (x, y, d) => { const c = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]]; return [c[(d + 3) % 4], c[d], c[(d + 1) % 4]].map(p => p.map(v => v * 40 + 6).join(",")).join(" "); };
+function tilesEl(t, lines) {
+  const w = Math.max(...t.map(a => a[0])) + 1, h = Math.max(...t.map(a => a[1])) + 1;
+  const poly = t.map(a => `<polygon points="${triPts(...a)}" fill="#f2a66b" stroke="${lines ? "#fff" : "#f2a66b"}" stroke-width="${lines ? 2.5 : 1}" stroke-linejoin="round"/>`).join("");
+  return boxEl("tiles", svg(w * 40 + 12, h * 40 + 12, poly, `width:min(${w * 76}px, ${w * 19}vw)`));
+}
+/* ますの上に帯や色をぬる。cells: [[x, y, 色]] */
+function gridSvg(w, h, cells, extra = "", css = "") {
+  let s = cells.map(([x, y, c]) => `<rect x="${x * 20 + 1}" y="${y * 20 + 1}" width="20" height="20" fill="${c}"/>`).join("");
+  for (let i = 0; i <= w; i++) s += `<line x1="${i * 20 + 1}" y1="1" x2="${i * 20 + 1}" y2="${h * 20 + 1}" stroke="#b9b3a6" stroke-width="1"/>`;
+  for (let i = 0; i <= h; i++) s += `<line x1="1" y1="${i * 20 + 1}" x2="${w * 20 + 1}" y2="${i * 20 + 1}" stroke="#b9b3a6" stroke-width="1"/>`;
+  return svg(w * 20 + 2, h * 20 + 2, `<rect width="100%" height="100%" fill="#fff"/>` + s + extra, css);
+}
+/* 数の線。s から 20 めもり。やじるしが v をさす */
+function numLineEl(s, v) {
+  let b = `<line x1="14" y1="58" x2="386" y2="58" stroke="#3b3a36" stroke-width="3"/>`;
+  for (let i = 0; i <= 20; i++) {
+    const x = 20 + i * 18, big = i % 10 === 0, mid = i % 5 === 0;
+    b += `<line x1="${x}" y1="58" x2="${x}" y2="${big ? 38 : mid ? 44 : 49}" stroke="#3b3a36" stroke-width="${big ? 3 : 2}"/>`;
+    if (big) b += `<text x="${x}" y="30" text-anchor="middle" font-size="24" font-weight="bold" fill="#3b3a36">${s + i}</text>`;
+  }
+  const x = 20 + (v - s) * 18;
+  b += `<path d="M${x},63 l-9,14 h6 v18 h6 v-18 h6 z" fill="#e2556f"/>`;
+  return boxEl("wide", svg(400, 100, b, "width:100%"));
+}
+/* k個ずつの かたまりを、わくで囲んで g組ならべる */
+function bundlesEl(g, k, item, h) {
+  return boxEl("bundles", Array.from({ length: g }, () => `<span class="bundle">${imgOf(item, h).repeat(k)}</span>`).join(""));
+}
+const FOODS = () => ["ringo", "ichigo", "mikan", "ame", "onigiri"].map(id => ITEMS.find(x => x.id === id));
+const picChoices = (list, okItem) => list.map(it => ({ html: imgOf(it, 72), ok: it === okItem, speak: it.name }));
+const some = (arr, n) => shuffle(arr).slice(0, n);
+/* 同じ数にならない n 個 */
+const distinct = (n, lo, hi) => some(Array.from({ length: hi - lo + 1 }, (_, i) => lo + i), n);
+
+Object.assign(GEN, {
+  /* ----- レベル4：かずと けいさん ----- */
+  nth() {
+    const row = some(ITEMS, 6), back = Math.random() < 0.5, k = rnd(2, 5), it = row[back ? 6 - k : k - 1];
+    const from = back ? "うしろ" : "まえ";
+    return {
+      text: `${from}から ${k}ばんめは？`, speech: `${from}から ${KANA[k]}ばんめは どれかな？`,
+      visual: [lineEl(row)],
+      choices: picChoices(shuffle([it, ...some(row.filter(x => x !== it), 3)]), it),
+      okSpeech: `そう！ ${from}から ${KANA[k]}ばんめは ${it.name}`,
+    };
+  },
+  nthwho() {
+    const row = some(ITEMS, 6), back = Math.random() < 0.5, i = rnd(0, 5), k = back ? 6 - i : i + 1, from = back ? "うしろ" : "まえ";
+    return {
+      text: `${row[i].name}は ${from}から なんばんめ？`, speech: `${row[i].name}は、${from}から なんばんめかな？`,
+      visual: [lineEl(row)],
+      choices: numChoices(k, 1, 6, 4).map(x => ({ html: x, ok: x === k, speak: KANA[x] + "ばんめ" })),
+      okSpeech: `そう！ ${from}から ${KANA[k]}ばんめ`,
+    };
+  },
+  nthfirst() {
+    // 「まえから3こ」と「まえから3ばんめ」の ちがい
+    const k = rnd(2, 4), all = Math.random() < 0.5, word = all ? `${k}こ` : `${k}ばんめ`;
+    const row = f => `<span class="lamps">${[1, 2, 3, 4, 5].map(i => `<i class="${f(i) ? "on" : ""}"></i>`).join("")}</span>`;
+    return {
+      text: `まえから ${word}に いろを ぬったのは？`, speech: `まえから ${all ? KO[k] : KANA[k] + "ばんめ"}に いろを ぬったのは どっちかな？`,
+      visual: [boxEl("maekara", "← まえ　　　うしろ →")],
+      choices: shuffle([{ html: row(i => i <= k), ok: all, speak: "まえから " + KO[k] }, { html: row(i => i === k), ok: !all, speak: `まえから ${KANA[k]}ばんめ` }]),
+      okSpeech: all ? `そう！ まえから ${KO[k]}は、${KO[k]} ぜんぶ` : `そう！ まえから ${KANA[k]}ばんめは、ひとつだけ`,
+    };
+  },
+  seq100() {
+    const d = pick([1, 2, 5, 10, -1, -10]), span = 3 * Math.abs(d);
+    let a = d > 0 ? rnd(d === 1 ? 26 : 0, 100 - span) : rnd(Math.max(21, span), 100);
+    if (Math.abs(d) === 5 || d === 2 || Math.abs(d) === 10) a -= a % Math.abs(d);
+    if (d < 0 && a < span) a = span;
+    const nums = [0, 1, 2, 3].map(i => a + i * d), hole = rnd(1, 3), c = nums[hole], shown = nums.map((x, i) => i === hole ? null : x);
+    const step = Math.abs(d), cand = [c, c + step, c - step, c + 1, c - 1, c + 10].filter((x, i, r) => x >= 0 && x <= 110 && r.indexOf(x) === i && (x === c || !nums.includes(x)));
+    return {
+      text: "□に はいる かずは？",
+      speech: shown.map(x => x === null ? "なに" : yomi(x)).join("、") + `。${step === 1 ? "ひとつ" : yomi(step)}ずつ ${d > 0 ? "ふえて" : "へって"}いるよ`,
+      visual: [seqEl(shown)],
+      choices: shuffle(cand.slice(0, 4)).map(x => ({ html: x, ok: x === c, speak: yomi(x) })),
+      okSpeech: `そう！ ${yomi(c)}`,
+    };
+  },
+  numline() {
+    const s = rnd(0, 8) * 10; let v;
+    do v = s + rnd(1, 19); while (v % 10 === 0);
+    return {
+      text: "やじるしの かずは？", speech: "かずの せんだよ。やじるしが さしている かずは いくつかな？",
+      visual: [numLineEl(s, v)],
+      choices: numChoices(v, 0, 100, 4).map(x => ({ html: x, ok: x === v, speak: yomi(x) })),
+      okSpeech: `そう！ ${yomi(v)}`,
+    };
+  },
+  bigger() {
+    // 十のくらいと 一のくらいを とりちがえやすい組を多めに
+    const t = rnd(1, 9), o = rnd(0, 9), a = t * 10 + o, big = Math.random() < 0.6;
+    let b = o !== t && o > 0 && Math.random() < 0.6 ? o * 10 + t : pick([a + 1, a - 1, a + 10, a - 10, rnd(10, 99)]);
+    if (b === a || b < 1 || b > 100) b = a > 50 ? a - 7 : a + 7;
+    const c = big ? Math.max(a, b) : Math.min(a, b);
+    return {
+      text: big ? "おおきいのは どっち？" : "ちいさいのは どっち？", speech: `${yomi(a)}と ${yomi(b)}。${big ? "おおきい" : "ちいさい"}のは どっちかな？`,
+      visual: [hearEl()],
+      choices: [a, b].map(x => ({ html: x, ok: x === c, speak: yomi(x) })),
+      okSpeech: `そう！ ${yomi(c)}の ほうが ${big ? "おおきい" : "ちいさい"}`,
+    };
+  },
+  tensop() {
+    const plus = Math.random() < 0.5, a = plus ? rnd(1, 8) : rnd(3, 10), b = plus ? rnd(1, 10 - a) : rnd(1, a - 1), c = plus ? a + b : a - b;
+    return {
+      text: `${a * 10} ${plus ? "＋" : "−"} ${b * 10} ＝ □`, speech: `${yomi(a * 10)} ${plus ? "たす" : "ひく"} ${yomi(b * 10)}は？ じゅうの まとまりで かんがえよう`,
+      visual: plus ? [tensEl(a, 0), opEl("＋"), tensEl(b, 0)] : [tensEl(a, 0, b)],
+      choices: numChoices(c, 1, 10, 4).map(x => ({ html: x * 10, ok: x === c, speak: yomi(x * 10) })),
+      okSpeech: `そう！ じゅうの まとまりが ${KO[c]}で ${yomi(c * 10)}`,
+    };
+  },
+  twoone() {
+    const plus = Math.random() < 0.5, t = rnd(2, 9), o = plus ? rnd(1, 8) : rnd(2, 9), b = plus ? rnd(1, 9 - o) : rnd(1, o), a = t * 10 + o, c = plus ? a + b : a - b;
+    return {
+      text: `${a} ${plus ? "＋" : "−"} ${b} ＝ □`, speech: `${yomi(a)} ${plus ? "たす" : "ひく"} ${KANA[b]}は？ ばらの かずだけ かわるよ`,
+      visual: plus ? [tensEl(t, o), opEl("＋"), tensEl(0, b)] : [tensEl(t, o, 0, b)],
+      choices: numChoices(c, 10, 99, 4).map(x => ({ html: x, ok: x === c, speak: yomi(x) })),
+      okSpeech: `そう！ こたえは ${yomi(c)}`,
+    };
+  },
+  over100() {
+    const c = rnd(100, 120), t = Math.floor(c / 10), o = c % 10;
+    const cand = [c, c + 1, c - 1, c + 10, c - 10, c - 90].filter(x => x >= 10 && x <= 130);
+    return {
+      text: "ぜんぶで いくつ？", speech: "じゅうの まとまりが じゅっこで ひゃく。ぜんぶで いくつかな？",
+      visual: [tensEl(t, o)],
+      choices: shuffle([c, ...some(cand.slice(1), 3)]).map(x => ({ html: x, ok: x === c, speak: yomi(x) })),
+      okSpeech: `そう！ ${yomi(c)}`,
+    };
+  },
+  seqover() {
+    const a = rnd(96, 117), nums = [a, a + 1, a + 2, a + 3], hole = rnd(1, 3), c = nums[hole], shown = nums.map((x, i) => i === hole ? null : x);
+    const cand = [c - 10, c + 10, c + 4, c - 4];
+    return {
+      text: "□に はいる かずは？", speech: shown.map(x => x === null ? "なに" : yomi(x)).join("、"),
+      visual: [seqEl(shown)],
+      choices: shuffle([c, ...some(cand, 3)]).map(x => ({ html: x, ok: x === c, speak: yomi(x) })),
+      okSpeech: `そう！ ${yomi(c)}`,
+    };
+  },
+  bundle() {
+    const k = pick([2, 5]), g = k === 2 ? rnd(3, 8) : rnd(2, 5), c = k * g, item = pick(FOODS());
+    return {
+      text: `${k}こずつ かぞえよう。ぜんぶで？`, speech: `${item.name}を ${KO[k]}ずつ かぞえよう。ぜんぶで なんこかな？`,
+      visual: [bundlesEl(g, k, item, 32)],
+      choices: shuffle([...new Set([c, c + k, c - k, c + 1])]).map(x => ({ html: x, ok: x === c, speak: yomi(x) })),
+      okSpeech: `そう！ ${Array.from({ length: g }, (_, i) => yomi(k * (i + 1))).join("、")}`,
+    };
+  },
+  share() {
+    const n = rnd(2, 4), each = rnd(2, 4), item = pick(FOODS());
+    return {
+      text: `${n}にんで おなじ かずずつ。ひとり なんこ？`, speech: `${item.name}が ${yomi(n * each)}こ。${NIN[n]}で おなじ かずずつ わけると、ひとり なんこ？`,
+      visual: [boxEl("bundles", imgOf(item, 40).repeat(n * each)), boxEl("plates", "<i></i>".repeat(n))],
+      choices: numChoices(each, 1, 6, 4).map(x => ({ html: x, ok: x === each, speak: KO[x] })),
+      okSpeech: `そう！ ひとり ${KO[each]}ずつ`,
+    };
+  },
+  share2() {
+    const each = rnd(2, 4), n = rnd(2, 4), item = pick(FOODS());
+    return {
+      text: `${each}こずつ わけると、なんにんに？`, speech: `${item.name}が ${yomi(n * each)}こ。ひとりに ${KO[each]}ずつ わけると、なんにんに わけられる？`,
+      visual: [boxEl("bundles", imgOf(item, 40).repeat(n * each))],
+      choices: numChoices(n, 1, 5, 4).map(x => ({ html: x, ok: x === n, speak: NIN[x] })),
+      okSpeech: `そう！ ${NIN[n]}に わけられる`,
+    };
+  },
+  zero() {
+    const a = rnd(1, 9), t = rnd(0, 3);
+    const [x, y, plus] = [[a, 0, 1], [0, a, 1], [a, 0, 0], [a, a, 0]][t], c = plus ? x + y : x - y;
+    const g = k => group(k, k);
+    return {
+      text: `${x} ${plus ? "＋" : "−"} ${y} ＝ □`, speech: `${KANA[x]} ${plus ? "たす" : "ひく"} ${KANA[y]}は？ ぜろは、ひとつも ないことだよ`,
+      visual: plus ? [g(x), opEl("＋"), g(y)] : [group(c, "のこり", { colorOf: x, ghost: y })],
+      choices: shuffle([...new Set([c, 0, a, a === 9 ? 8 : a + 1, a - 1])].slice(0, 4)).map(v => ({ html: v, ok: v === c, speak: KANA[v] })),
+      okSpeech: `そう！ こたえは ${KANA[c]}`,
+    };
+  },
+  storydiff() {
+    const [p, q] = some(FOODS(), 2), [a, b] = distinct(2, 2, 9).sort((x, y) => y - x), c = a - b;
+    return {
+      text: `${p.name}は ${q.name}より なんこ おおい？`, speech: `${p.name}が ${KO[a]}、${q.name}が ${KO[b]} あります。${p.name}は ${q.name}より なんこ おおい？`,
+      visual: [boxEl("rows", `<div>${imgOf(p, 32).repeat(a)}</div><div>${imgOf(q, 32).repeat(b)}</div>`)],
+      choices: numChoices(c, 1, 9, 4).map(x => ({ html: x, ok: x === c, speak: KO[x] })),
+      okSpeech: `そう！ ${KANA[a]} ひく ${KANA[b]}で、${KO[c]} おおい`,
+    };
+  },
+  formula() {
+    const item = pick(FOODS()), t = rnd(0, 2), a = rnd(4, 8), b = rnd(1, Math.min(3, 10 - a)), plus = t === 0;
+    const tail = ["もらいました。ぜんぶで なんこ？", "たべました。のこりは なんこ？", "あげました。のこりは なんこ？"][t];
+    const f = (x, s, y) => ({ html: `<span class="tm">${x}${s}${y}</span>`, ok: x === a && y === b && (s === "＋") === plus, speak: `${KANA[x]} ${s === "＋" ? "たす" : "ひく"} ${KANA[y]}` });
+    return {
+      text: `${item.name}が ${a}こ。${b}こ ${tail.split("。")[0]}。しきは どれ？`,
+      speech: `${item.name}が ${KO[a]} あります。${KO[b]} ${tail} しきは どれかな？`,
+      visual: [group(a, undefined, { item, size: 56, gone: plus ? 0 : b }), ...(plus ? [opEl("と"), group(b, undefined, { item, size: 56 })] : [])],
+      choices: shuffle([f(a, "＋", b), f(a, "−", b), f(a, plus ? "＋" : "−", b + 1)]),
+      okSpeech: `そう！ しきは ${KANA[a]} ${plus ? "たす" : "ひく"} ${KANA[b]}`,
+    };
+  },
+
+  /* ----- レベル5：とけい・かたち・おおきさ・グラフ ----- */
+  clockmin(n, ep) {
+    const h = rnd(1, 12); let m;
+    do m = Math.random() < 0.5 ? rnd(1, 11) * 5 : rnd(1, 59); while (m === 30);
+    const nh = h % 12 + 1, ph = (h + 10) % 12 + 1, near = m + 5 < 60 ? m + 5 : m - 5;
+    const mis = Math.floor(m / 5);   // 長い針の数字を そのまま読む まちがい
+    const cand = [[h, m], [nh, m], mis > 0 && mis !== m ? [h, mis] : [ph, m], [h, near]];
+    return {
+      text: "なんじ なんぷん？", speech: "みじかい はりで なんじ、ながい はりで なんぷん。ちいさい めもり ひとつが いっぷんだよ",
+      visual: [clockEl(h, m)],
+      choices: shuffle(cand).map(([x, y]) => ({ html: minHtml(x, y), ok: x === h && y === m, speak: HOURS[x] + minYomi(y) })),
+      okSpeech: `そう！ ${HOURS[h]} ${minYomi(m)}`,
+    };
+  },
+  shape() {
+    const names = { tri: "さんかく", sq: "しかく", maru: "まる" }, want = pick(["tri", "sq", "maru"]);
+    const cols = shuffle(COLORS.slice(1, 9)), v = { tri: pick(["tri", "tri2"]), sq: pick(["sq", "rect"]), maru: "maru" };
+    return {
+      text: `${names[want]}は どれ？`, speech: `${names[want]}は どれかな？ かどの かずを みてみよう`,
+      visual: [hearEl()],
+      choices: shuffle(["tri", "sq", "maru"]).map((k, i) => ({ html: shapeSvg(v[k], pick([0, 20, 45, 160]), cols[i]), ok: k === want, speak: names[k] })),
+      okSpeech: `そう！ ${names[want]}`,
+    };
+  },
+  corner() {
+    const k = pick(["tri", "tri2", "sq", "rect", "maru"]), c = k.startsWith("tri") ? 3 : k === "maru" ? 0 : 4;
+    return {
+      text: "かどは いくつ？", speech: "この かたちの、とがった かどは いくつ あるかな？",
+      visual: [boxEl("solo", shapeSvg(k, pick([0, 15, 45, 200]), pick(COLORS.slice(1, 9)), "width:190px"))],
+      choices: [0, 3, 4].map(x => ({ html: x, ok: x === c, speak: KANA[x] })),
+      okSpeech: c === 3 ? "そう！ かどが みっつで さんかく" : c === 4 ? "そう！ かどが よっつで しかく" : "そう！ まるには かどが ないね",
+    };
+  },
+  solid() {
+    const ks = Object.keys(SOLID_NAME), w = pick(ks);
+    return {
+      text: `${SOLID_NAME[w]}は どれ？`, speech: `${SOLID_NAME[w]}は どれかな？`,
+      visual: [hearEl()],
+      choices: shuffle(ks.filter(k => w !== "hako" || k !== "saikoro")).map(k => ({ html: solidSvg(k), ok: k === w, speak: SOLID_NAME[k] })),   // さいころも「はこ」といえるので一緒に出さない
+      okSpeech: `そう！ ${SOLID_NAME[w]}`,
+    };
+  },
+  solidprop() {
+    const t = rnd(0, 1), flat = pick(["hako", "saikoro"]);
+    const [text, speech, w, ks, ok] = [
+      ["ころがらないのは どれ？", "ころがそうとしても、ころがらないのは どれかな？", flat, [flat, "tsutsu", "ball"], "そう！ たいらな ところばかりで、ころがらない"],
+      ["うえに つめないのは どれ？", "うえに ほかの ものを つめないのは どれかな？", "ball", ["ball", "tsutsu", flat], "そう！ ボールは たいらな ところが ないから、つめない"],
+    ][t];
+    return { text, speech, visual: [hearEl()], choices: shuffle(ks).map(k => ({ html: solidSvg(k), ok: k === w, speak: SOLID_NAME[k] })), okSpeech: ok };
+  },
+  trace() {
+    const k = pick(["hako", "saikoro", "tsutsu"]), w = k === "tsutsu" ? "maru" : "sq", nm = { maru: "まる", sq: "しかく", tri: "さんかく" };
+    return {
+      text: "そこを うつすと どんな かたち？", speech: `${SOLID_NAME[k]}の そこを、かみに うつすと どんな かたちに なる？`,
+      visual: [boxEl("solo", solidSvg(k, "width:190px"))],
+      choices: shuffle(["maru", "sq", "tri"]).map(x => ({ html: shapeSvg(x === "sq" && k === "hako" ? "rect" : x, 0, "#dfe8f7"), ok: x === w, speak: nm[x] })),
+      okSpeech: `そう！ ${nm[w]}`,
+    };
+  },
+  tile() {
+    const t = pick(TILES), c = t.length;
+    return {
+      text: "さんかくの いた、なんまい？", speech: "ちいさい さんかくの いたを なんまい つかうと、この かたちが できるかな？",
+      visual: [boxEl("unit", tilesEl([[0, 0, 3]], true).outerHTML + "<span>1まい</span>"), tilesEl(t, c > 2)],
+      choices: numChoices(c, 1, 9, 4).map(x => ({ html: x, ok: x === c, speak: KANA[x] })),
+      okSpeech: `そう！ ${KANA[c]}まいで できる`,
+    };
+  },
+  place() {
+    const g = some(ITEMS, 9), dirs = [["うえ", 0, -1], ["した", 0, 1], ["ひだり", -1, 0], ["みぎ", 1, 0]], [nm, dx, dy] = pick(dirs);
+    const x = dx ? 1 : rnd(0, 2), y = dy ? 1 : rnd(0, 2), base = g[y * 3 + x], it = g[(y + dy) * 3 + x + dx];
+    const others = dirs.map(d => [x + d[1], y + d[2]]).filter(([a, b]) => a >= 0 && a < 3 && b >= 0 && b < 3).map(([a, b]) => g[b * 3 + a]).filter(o => o !== it);
+    return {
+      text: `${base.name}の ${nm}に あるのは？`, speech: `${base.name}の すぐ ${nm}に あるのは どれかな？`,
+      visual: [boxEl("shelf", g.map(i => `<span>${imgOf(i, 52)}</span>`).join(""))],
+      choices: picChoices(shuffle([it, ...others]), it),
+      okSpeech: `そう！ ${base.name}の ${nm}は ${it.name}`,
+    };
+  },
+  place2() {
+    const g = some(ITEMS, 9), x = rnd(0, 2), y = rnd(0, 2), dn = Math.random() < 0.5, rt = Math.random() < 0.5, it = g[y * 3 + x];
+    const v = dn ? 3 - y : y + 1, h = rt ? 3 - x : x + 1;
+    const mir = g[(2 - y) * 3 + x], mir2 = g[y * 3 + 2 - x], tr = g[x * 3 + y];
+    const others = [...new Set([mir, mir2, tr, ...shuffle(g)])].filter(o => o !== it).slice(0, 3);
+    return {
+      text: `${dn ? "した" : "うえ"}から ${v}ばんめ、${rt ? "みぎ" : "ひだり"}から ${h}ばんめ`,
+      speech: `${dn ? "した" : "うえ"}から ${KANA[v]}ばんめ、${rt ? "みぎ" : "ひだり"}から ${KANA[h]}ばんめに あるのは どれかな？`,
+      visual: [boxEl("shelf", g.map(i => `<span>${imgOf(i, 52)}</span>`).join(""))],
+      choices: picChoices(shuffle([it, ...others]), it),
+      okSpeech: `そう！ ${it.name}`,
+    };
+  },
+  longest() {
+    const L = distinct(3, 4, 9), long = Math.random() < 0.6, c = long ? Math.max(...L) : Math.min(...L), nm = ["あ", "い", "う"], cols = ["#f4a3a8", "#88b4e6", "#8fc98f"];
+    const cells = [], txt = [];
+    L.forEach((n, i) => { const s = rnd(0, 10 - n); for (let x = 0; x < n; x++) cells.push([s + x + 1, i * 2 + 1, cols[i]]); txt.push(`<text x="11" y="${(i * 2 + 1) * 20 + 17}" text-anchor="middle" font-size="16" font-weight="bold" fill="#3b3a36">${nm[i]}</text>`); });
+    return {
+      text: `いちばん ${long ? "ながい" : "みじかい"}のは？`, speech: `あ、い、うの テープ。いちばん ${long ? "ながい" : "みじかい"}のは どれかな？ ますの かずで くらべよう`,
+      visual: [boxEl("wide", gridSvg(11, 7, cells, txt.join(""), "width:100%"))],
+      choices: nm.map((x, i) => ({ html: x, ok: L[i] === c, speak: x })),
+      okSpeech: `そう！ ます ${KANA[c]}こぶん`,
+    };
+  },
+  lencount() {
+    const [a, b] = distinct(2, 3, 9).sort((x, y) => y - x), c = a - b, cells = [];
+    const fill = (n, y, col) => { for (let x = 0; x < n; x++) cells.push([x + 1, y, col]); };
+    fill(a, 1, "#f4a3a8"); fill(b, 3, "#88b4e6");
+    const t = (y, n) => `<text x="11" y="${y * 20 + 17}" text-anchor="middle" font-size="16" font-weight="bold" fill="#3b3a36">${n}</text>`;
+    return {
+      text: "あは いより ます なんこぶん ながい？", speech: "あの テープは、いの テープより、ます なんこぶん ながいかな？",
+      visual: [boxEl("wide", gridSvg(11, 5, cells, t(1, "あ") + t(3, "い"), "width:100%"))],
+      choices: numChoices(c, 1, 8, 4).map(x => ({ html: x, ok: x === c, speak: KO[x] })),
+      okSpeech: `そう！ ます ${KO[c]}ぶん ながい`,
+    };
+  },
+  area() {
+    // 5×4のますを、2色で ぬりわける。左から順にうめて、つながった形にする
+    let a; do a = rnd(6, 14); while (a === 10);
+    const order = []; for (let x = 0; x < 5; x++) for (let y = 0; y < 4; y++) order.push([x, x % 2 ? 3 - y : y]);
+    const cells = order.map(([x, y], i) => [x, y, i < a ? "#f4a3a8" : "#88b4e6"]), red = a > 10;
+    return {
+      text: "ひろいのは どっち？", speech: "あかと あお、ひろいのは どっちかな？ ますの かずで くらべよう",
+      visual: [boxEl("solo", gridSvg(5, 4, cells, "", "width:min(260px,60vw)"))],
+      choices: [["あか", "#f4a3a8", red], ["あお", "#88b4e6", !red]].map(([n, c, ok]) => ({ html: `<span class="sw" style="background:${c}"></span><span class="tm">${n}</span>`, ok, speak: n })),
+      okSpeech: `そう！ あかは ${yomi(a)}こ、あおは ${yomi(20 - a)}こ`,
+    };
+  },
+  volume() {
+    const [a, b] = distinct(2, 2, 8), cup = svg(30, 34, `<path d="M4,3 H26 L23,31 H7 Z" fill="#fff" stroke="#3b3a36" stroke-width="2.5" stroke-linejoin="round"/><path d="M5.2,11 H24.8 L22.6,29.5 H7.4 Z" fill="#88c8f0"/>`, "width:30px;display:inline-block");
+    const more = Math.random() < 0.5, c = Math.abs(a - b), [hi, lo] = a > b ? ["あ", "い"] : ["い", "あ"];
+    const visual = [boxEl("rows", [["あ", a], ["い", b]].map(([n, k]) => `<div><b>${n}</b>${cup.repeat(k)}</div>`).join(""))];
+    return more ? {
+      text: "おおく はいるのは どっち？", speech: "あと いの いれものの みずを、おなじ コップに いれたよ。おおく はいるのは どっちかな？", visual,
+      choices: ["あ", "い"].map(n => ({ html: n, ok: n === hi, speak: n })), okSpeech: `そう！ ${hi}は コップ ${KANA[Math.max(a, b)]}はいぶん`.replace("いちはい", "いっぱい").replace("さんはい", "さんばい").replace("ろくはい", "ろっぱい").replace("はちはい", "はっぱい"),
+    } : {
+      text: `${hi}は ${lo}より コップ なんばいぶん おおい？`, speech: `いれものの みずを、おなじ コップに いれたよ。${hi}は ${lo}より、コップ なんばいぶん おおい？`, visual,
+      choices: numChoices(c, 1, 7, 4).map(x => ({ html: x, ok: x === c, speak: KANA[x] })), okSpeech: `そう！ ちがいは ${KANA[c]}`,
+    };
+  },
+  graph() {
+    const its = some(ITEMS, 4), v = distinct(4, 1, 7), t = rnd(0, 3);
+    const visual = [boxEl("graph", its.map((it, i) => `<div>${`<span>${imgOf(it, 26)}</span>`.repeat(v[i])}<b>${imgOf(it, 34)}</b></div>`).join(""))];
+    if (t < 2) {
+      const w = its[v.indexOf(t ? Math.min(...v) : Math.max(...v))], q = t ? "すくない" : "おおい";
+      return { text: `いちばん ${q}のは？`, speech: `えの グラフだよ。いちばん ${q}のは どれかな？`, visual, choices: picChoices(its, w), okSpeech: `そう！ ${w.name}が いちばん ${q}` };
+    }
+    if (t === 2) {
+      const i = rnd(0, 3);
+      return { text: `${its[i].name}は いくつ？`, speech: `グラフを みて。${its[i].name}は いくつ？`, visual, choices: numChoices(v[i], 1, 8, 4).map(x => ({ html: x, ok: x === v[i], speak: KANA[x] })), okSpeech: `そう！ ${KANA[v[i]]}` };
+    }
+    const [i, j] = some([0, 1, 2, 3], 2).sort((a, b) => v[b] - v[a]), c = v[i] - v[j];
+    return { text: `${its[i].name}は ${its[j].name}より いくつ おおい？`, speech: `グラフを みて。${its[i].name}は ${its[j].name}より いくつ おおい？`, visual, choices: numChoices(c, 1, 7, 4).map(x => ({ html: x, ok: x === c, speak: KANA[x] })), okSpeech: `そう！ ${KANA[c]} おおい` };
+  },
+});
+/* 1れつに ならべる。左が まえ */
+function lineEl(row) { return boxEl("wide", `<div class="line">${row.map(i => `<span>${imgOf(i, 60)}</span>`).join("")}</div><div class="maekara">← まえ　　　　　　　うしろ →</div>`); }
 
 /* ===== 進み具合（この端末に保存） ===== */
 const KEY = "kazublock-v1";
@@ -757,6 +1212,8 @@ function renderList() {
       const t = pics(1, ITEMS[i % ITEMS.length], 64);
       t.style.setProperty("--s", "64px");
       th.appendChild(t);
+    } else if (ep.icon) {
+      th.innerHTML = ep.icon();
     } else {
       th.appendChild(ep.kinds[0].startsWith("clock") ? Object.assign(clockEl(3 + i % 9, ep.kinds[0] === "clock" ? 0 : 30), { style: "width:64px" })
         : blocks(5, { size: 22, colorOf: (i * 2) % 10 + 1 }));
