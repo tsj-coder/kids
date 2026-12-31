@@ -71,6 +71,7 @@
   .ch.yes { background: #fff3c9; border-color: var(--sun); }
   .worm { width: 44px; height: 22px; }
   .hookrow { min-height: 62px; border-radius: 16px; background: #e6f4f3; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; padding: 8px; margin-bottom: 12px; }
+  .slot { width: 60px; height: 46px; border-radius: 12px; border: 3px dashed #9dbfc2; display: flex; align-items: center; justify-content: center; } .slot.f { border-style: solid; border-color: var(--sun); background: #fff; }
   .sheet .row .big { padding: 12px 18px; font-size: 20px; }
   .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 
@@ -244,7 +245,7 @@ $("#fish-back").onclick = () => { Sound.play("tap"); hush(); show("s-home"); };
 /* ==== つり ==== */
 const cv = $("#cv"), g = cv.getContext("2d");
 let W = 0, H = 0;
-const G = { phase: "off", t: 0, pool: [], ripples: [], drops: [], hold: false, lean: 0, aim: null };
+const G = { phase: "off", t: 0, pool: [], ripples: [], drops: [], hold: false, lean: 0, aim: null, fingers: new Set() };
 window.TSURI = { G, get DB() { return DB; }, step: dt => { update(dt); draw(); } };   // 動作確認用
 function fit() {
   const d = Math.min(2, devicePixelRatio || 1);
@@ -320,9 +321,9 @@ const COLORS = [["あか", "#e4573d"], ["あお", "#3f82cf"], ["きいろ", "#f3
 function makeQuiz() {
   if (young()) {
     const k = pick(["count", "count", "shadow", "color", "big"]);
-    if (k === "count") return { k, n: RI(1, Math.min(5, 3 + Math.floor(total() / 3))) };
-    if (k === "shadow") { const a = shuffle(FISH.filter(f => ["funa", "dojou", "namazu", "tanago", "ayu", "unagi"].includes(f.id))); return { k, ok: a[0], list: shuffle(a.slice(0, 3)) }; }
-    if (k === "color") { const a = shuffle(COLORS).slice(0, 3); return { k, ok: a[0], list: shuffle(a) }; }
+    if (k === "count") return { k, n: RI(1, Math.min(5, 2 + Math.floor(total() / 4))) };
+    if (k === "shadow") { const a = shuffle(FISH.filter(f => ["funa", "dojou", "namazu", "tanago", "ayu", "unagi"].includes(f.id))); return { k, ok: a[0], list: shuffle(a.slice(0, 2)) }; }
+    if (k === "color") { const a = shuffle(COLORS).slice(0, 2); return { k, ok: a[0], list: shuffle(a) }; }
     const big = pick([true, false]); return { k: "big", big };
   }
   const t = total(), kinds = ["ten"]; if (t >= 1) kinds.push("add", "sub"); if (t >= 4) kinds.push("up", "down"); if (t >= 8) kinds.push("three", "up", "down");
@@ -339,15 +340,13 @@ function baitQuiz(done) {
   const end = first => { $("#sheet").classList.remove("on"); if (G.phase === "quiz") done(first); };
   if (z.k === "count") {
     const s = sheetQ(`えさを ${z.n}こ つけよう`, `えさを ${z.n}こ つけよう`);
-    const row = document.createElement("div"); row.className = "hookrow"; let c = 0, first = true, over = false; s.append(row);
-    const draw = () => { row.innerHTML = WORM.repeat(c); };
+    // あいている わくの数だけ つけたら、ひとりでに終わる（まちがいは起きない）
+    const row = document.createElement("div"); row.className = "hookrow"; let c = 0; s.append(row);
+    const draw = () => { row.innerHTML = Array.from({ length: z.n }, (_, i) => `<span class="slot${i < c ? " f" : ""}">${i < c ? WORM : ""}</span>`).join(""); }; draw();
     const btns = document.createElement("div"); btns.className = "row";
-    const add = document.createElement("button"); add.className = "big sub"; add.id = "bait-add"; add.textContent = "＋ えさ";
-    add.onclick = () => { if (over || c >= 8) return; c++; draw(); Sound.play("tap"); say(String(c)); };
-    const del = document.createElement("button"); del.className = "big sub"; del.textContent = "とる"; del.onclick = () => { if (over || !c) return; c--; draw(); Sound.play("tap"); };
-    const ok = document.createElement("button"); ok.className = "big"; ok.id = "bait-ok"; ok.textContent = "できた！";
-    ok.onclick = () => { if (over) return; if (c === z.n) { over = true; Sound.play("ok"); setTimeout(() => end(first), 600); } else { first = false; Sound.play("ng"); say(c < z.n ? "もうすこし つけよう" : "おおいみたい。すこし とろう"); } };
-    btns.append(add, del, ok); s.append(btns); return;
+    const add = document.createElement("button"); add.className = "big"; add.id = "bait-add"; add.textContent = "＋ えさ";
+    add.onclick = () => { if (c >= z.n) return; c++; draw(); Sound.play("tap"); say(String(c)); if (c === z.n) setTimeout(() => { Sound.play("ok"); setTimeout(() => end(true), 600); }, 700); };
+    btns.append(add); s.append(btns); return;
   }
   if (z.k === "shadow") {
     const s = sheetQ("この さかなの かげは どれ？", "この さかなの かげは どれ？");
@@ -373,9 +372,10 @@ function setLean(x) { G.lean = clamp((x - W / 2) / (Math.min(W, 700) * .3), -1, 
 cv.addEventListener("pointerdown", e => {
   e.preventDefault(); const [x, y] = pos(e);
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  G.fingers.add(e.pointerId);
   if (G.phase === "aim") G.aim = [x, clamp(y, farY() - 20, nearY())];
   else if (G.phase === "wait") hookTry();
-  else if (G.phase === "fight") { G.hold = true; setLean(x); }
+  else if (G.phase === "fight") { G.hold = true; setLean(x); if (young()) { G.F.d -= .065; G.F.idle = 0; Sound.play("reel"); } }   // 3さいは、とんとん たたいても 巻ける
   else if (G.phase === "net") netTry();
 });
 cv.addEventListener("pointermove", e => {
@@ -383,10 +383,10 @@ cv.addEventListener("pointermove", e => {
   if (G.phase === "aim" && G.aim) G.aim = [x, clamp(y, farY() - 20, nearY())];
   if (G.hold) setLean(x);
 });
-function up() { if (G.phase === "aim" && G.aim) dropHook(); G.hold = false; }
+function up(e) { G.fingers.delete(e.pointerId); if (G.phase === "aim" && G.aim) dropHook(); G.hold = young() && G.phase === "fight" && G.fingers.size > 0; }
 cv.addEventListener("pointerup", up);
-cv.addEventListener("pointercancel", () => { G.hold = false; if (G.phase === "aim") G.aim = null; });
-addEventListener("blur", () => { G.hold = false; });
+cv.addEventListener("pointercancel", e => { G.fingers.delete(e.pointerId); G.hold = false; if (G.phase === "aim") G.aim = null; });
+addEventListener("blur", () => { G.fingers.clear(); G.hold = false; });
 document.addEventListener("contextmenu", e => e.preventDefault());
 
 /* ---- ②垂らす → つつく → 食いつく ---- */
@@ -396,13 +396,15 @@ function dropHook() {
   const [x, y] = G.aim; G.hook = { x, y, dip: 0 }; G.aim = null; G.phase = "wait";
   Sound.play("drop"); ripple(x, y, 60);
   let best = null, bd = 1e9; G.pool.forEach(p => { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = p; } });
-  G.cur = best; G.bite = "come"; G.bt = 0; G.feints = young() ? RI(0, 1) : RI(1, 3);
+  G.cur = best; G.told = 0; G.bite = "come"; G.bt = 0; G.feints = young() ? 0 : RI(1, 3);
   cue("うきが しずむまで まってね…");
 }
 const tipDist = () => lenPx(G.cur.f, G.cur.cm) * .5;
 function hookTry() {
   if (G.bite === "bite") {
-    startFight();
+    startFight(); if (young()) G.hold = true;      // さわったままでも、そのまま巻ける
+  } else if (young()) {                             // 3さい：早くさわっても にげない
+    if (!G.told) { G.told = 1; say("まだだよ。まっててね"); }
   } else {
     // 早すぎた：魚がびっくりして はなれる
     Sound.play("ng"); splash(G.hook.x, G.hook.y, 5); scare(G.cur); cue("はやい！ うきが しずんでから さわろう"); G.phase = "pause"; G.pt = 1.3;
@@ -415,19 +417,36 @@ function startFight() {
   const p = G.cur, f = p.f;
   G.pool = G.pool.filter(q => q !== p);
   G.phase = "fight"; G.hold = false; G.lean = 0;
-  G.F = { p, x: G.hook.x, y: G.hook.y, d: clamp((nearY() - G.hook.y) / (nearY() - farY()), .85, 1), ten: .15, st: 1, run: null, warn: 0, tm: 1.1, dir: 1, reelT: 0 };
+  G.F = { p, x: G.hook.x, y: G.hook.y, d: clamp((nearY() - G.hook.y) / (nearY() - farY()), .85, 1), ten: .15, st: 1, run: null, warn: 0, tm: 1.1, dir: 1, reelT: 0, idle: 0, miss: 0 };
   me().seen[f.id] = 1; save();
   Sound.play("bite"); Haptic.buzz("long"); splash(G.hook.x, G.hook.y, 16);
-  $("#hud").classList.add("on"); cue("かかった！ おして まきとろう", true);
-  if (young() || total() < 3) say("かかった！ おして まきとろう");
+  $("#hud").classList.toggle("on", !young()); cue(young() ? "おして！ おして！" : "かかった！ おして まきとろう", true);
+  if (young()) say("かかった！ おして、おして！"); else if (total() < 3) say("かかった！ おして まきとろう");
 }
 const hint = () => young() || total() < 5;      // なれてきたら、ことばの手がかりは出さない
+/* 3さい：糸は切れない・にげない。おしても たたいても 近づく。あばれている間は 少しゆっくりになるだけ */
+function fightEasy(dt) {
+  const F = G.F, f = F.p.f; F.tm -= dt;
+  if (F.tm <= 0) {
+    if (F.run !== null) { F.run = null; F.tm = R(1.6, 2.6); }
+    else { F.run = Math.abs(F.x - W / 2) > W * .2 ? (F.x > W / 2 ? -1 : 1) : pick([-1, 1]); F.tm = R(.6, 1.1); Sound.play("splash"); Haptic.buzz("short"); splash(F.x, F.y, 8); }
+  }
+  if (G.hold) {
+    F.idle = 0; F.d -= (F.run ? .06 : .17 / Math.sqrt(f.pow)) * dt; F.ten += ((F.run ? .7 : .4) - F.ten) * 4 * dt;
+    F.reelT -= dt; if (F.reelT <= 0) { F.reelT = .11; Sound.play("reel"); }
+  } else { F.ten += (.15 - F.ten) * 4 * dt; F.idle += dt; if (F.idle > 4) { F.idle = 0; say("おして、おして！"); } }
+  if (F.run) { F.x += F.run * W * .14 * dt; F.dir = F.run; } else F.x += (W / 2 - F.x) * .8 * dt;
+  F.x = clamp(F.x, W * .2, W * .8); F.y = lerp(nearY(), farY(), Math.max(0, F.d));
+  cue(F.run ? "がんばれ！ がんばれ！" : "おして！ おして！", !!F.run);
+  if (F.d <= 0) startNet();
+}
 function fightStep(dt) {
-  const F = G.F, f = F.p.f, y3 = young();
+  if (young()) return fightEasy(dt);
+  const F = G.F, f = F.p.f;
   F.tm -= dt;
   if (F.tm <= 0) {
-    if (F.run !== null) { F.run = null; F.tm = R(1.3, 2.3) * (y3 ? 1.3 : 1) + (1 - F.st) * .8; }
-    else if (!F.warn) { F.warn = 1; F.tm = y3 ? .55 : .35; Sound.play("warn"); }
+    if (F.run !== null) { F.run = null; F.tm = R(1.3, 2.3) + (1 - F.st) * .8; }
+    else if (!F.warn) { F.warn = 1; F.tm = .35; Sound.play("warn"); }
     else {
       F.warn = 0; F.run = Math.random() < f.dive ? 0 : pick([-1, 1]);
       if (F.run && Math.abs(F.x - W / 2) > W * .28) F.run = F.x > W / 2 ? -1 : 1;
@@ -438,13 +457,13 @@ function fightStep(dt) {
   if (F.run !== null) {
     if (G.hold) {
       if (against) { F.ten -= .10 * dt; F.st -= .16 / f.stam * 3 * dt; F.d -= .02 * dt; }
-      else { F.ten += f.pow * (y3 ? .30 : .62) * (F.run && G.lean * F.run > .35 ? 1.4 : 1) * dt; F.d -= .03 * dt; }
-    } else { F.ten -= .55 * dt; F.d += f.sp * (y3 ? .05 : .10) * dt; }
+      else { F.ten += f.pow * .62 * (F.run && G.lean * F.run > .35 ? 1.4 : 1) * dt; F.d -= .03 * dt; }
+    } else { F.ten -= .55 * dt; F.d += f.sp * .10 * dt; }
     F.st -= .11 * 3 / f.stam * dt;
     F.x += F.run * f.sp * W * .20 * dt; if (F.run) F.dir = F.run;
   } else {
     if (G.hold) {
-      F.ten += (y3 ? -.06 : f.pow * .10) * dt; F.d -= (y3 ? .12 : .115 / Math.sqrt(f.pow)) * (1 + (1 - F.st) * .5) * dt;
+      F.ten += f.pow * .10 * dt; F.d -= .115 / Math.sqrt(f.pow) * (1 + (1 - F.st) * .5) * dt;
       F.reelT -= dt; if (F.reelT <= 0) { F.reelT = .11; Sound.play("reel"); }
     } else { F.ten -= .5 * dt; F.d += .012 * dt; }
     F.x += (W / 2 + G.lean * W * .1 - F.x) * .5 * dt;
@@ -456,7 +475,7 @@ function fightStep(dt) {
   if (hint()) {
     if (F.run === null) cue(F.warn ? "くるぞ…！" : "いまだ！ おして まこう", false);
     else if (F.run === 0) cue("もぐった！ ゆびを はなして", true);
-    else cue(young() ? "あばれてる！ ゆびを はなして" : F.run > 0 ? "はなすか、← ひだりで おさえて" : "はなすか、みぎで おさえて →", true);
+    else cue(F.run > 0 ? "はなすか、← ひだりで おさえて" : "はなすか、みぎで おさえて →", true);
   } else cue("");
   if (F.ten >= 1) return lost("いとが きれちゃった！");
   if (F.d >= 1.35) return lost("とおくへ にげちゃった！");
@@ -470,10 +489,13 @@ function lost(msg) {
 
 /* ---- ④タモですくう ---- */
 const netR = () => S() * (young() ? .24 : .17) + (G.F ? lenPx(G.F.p.f, G.F.p.cm) * .08 : 0);
-function startNet() { G.phase = "net"; G.hold = false; G.nt = R(0, 6); G.F.run = null; G.F.warn = 0; $("#hud").classList.remove("on"); cue("あみに はいったら タッチ！", true); Sound.play("start"); if (hint()) say("あみに はいったら さわって"); }
+function startNet() { G.phase = "net"; G.hold = false; G.nt = R(0, 6); G.F.run = null; G.F.warn = 0; G.F.idle = 0; $("#hud").classList.remove("on"); cue("あみに はいったら タッチ！", true); Sound.play("start"); if (hint()) say("あみに はいったら さわって"); }
 function netStep(dt) {
-  const F = G.F, w = young() ? 1.2 : 1.7 + F.p.f.sp * .7; G.nt += dt * w;
-  const A = Math.min(W * .4, netR() * 2.1), ox = F.x;
+  const F = G.F, y3 = young(), w = y3 ? .9 : 1.7 + F.p.f.sp * .7; G.nt += dt * w;
+  if (y3 && (F.idle += dt) > 4) { F.idle = 0; say("さわって！"); }
+  if (y3 && G.fingers.size && (F.held = (F.held || 0) + dt) > 1.5 && Math.abs(F.x - W / 2) < netR() * .3) return netTry();   // ゆびを おいたままでも すくえる
+  const A = y3 ? netR() * Math.max(.4, .8 - .2 * F.miss) : Math.min(W * .4, netR() * 2.1),   // 3さいは、ほとんど あみの中にいる
+     ox = F.x;
   F.x += (W / 2 + A * (Math.sin(G.nt) * .8 + Math.sin(G.nt * 1.7 + 1) * .3) - F.x) * Math.min(1, dt * 7);
   F.dir = F.x > ox ? 1 : -1; F.y += (H * .72 - F.y) * Math.min(1, dt * 5);
 }
@@ -481,8 +503,10 @@ function netTry() {
   const F = G.F;
   if (Math.abs(F.x - W / 2) < netR() * .62) {
     G.phase = "caught"; G.pt = 1.1; Sound.play("splash"); Sound.play("clear"); Haptic.buzz("long"); splash(F.x, F.y, 24); cue("つれた！", true);
+  } else if (young()) {                              // はずれても、あみの前に のこる
+    F.miss++; F.idle = 0; Sound.play("splash"); splash(W / 2, H * .72, 10); say("もういっかい！");
   } else {
-    Sound.play("splash"); splash(W / 2, H * .72, 10); F.d = young() ? .2 : .38; F.ten = .2; F.tm = .8; G.phase = "fight"; G.hold = false; $("#hud").classList.add("on");
+    Sound.play("splash"); splash(W / 2, H * .72, 10); F.d = .38; F.ten = .2; F.tm = .8; G.phase = "fight"; G.hold = false; $("#hud").classList.add("on");
     cue("おしい！", true); if (hint()) say("おしい！ もういちど ひっぱろう");
   }
 }
@@ -508,10 +532,11 @@ function update(dt) {
     } else if (G.bite === "nose" && G.bt > G.next) {
       G.bt = 0;
       if (G.feints-- > 0) { h.dip = .35; Sound.play("nibble"); ripple(h.x, h.y, 22); G.next = R(.6, 1.6); }
-      else { G.bite = "bite"; Sound.play("bite"); Haptic.buzz("short"); ripple(h.x, h.y, 70); cue("いま！ さわって！", true); }
+      else { G.bite = "bite"; Sound.play("bite"); Haptic.buzz("short"); ripple(h.x, h.y, 70); cue("いま！ さわって！", true); if (young()) say("いま！ さわって！"); }
     } else if (G.bite === "bite") {
       h.dip = 1;
-      if (G.bt > (young() ? 2.2 : 1.0)) { cue("にげられた… もういちど"); scare(p); Sound.play("ng"); G.phase = "pause"; G.pt = 1.2; }
+      if (young()) { if (G.fingers.size && G.bt > .6) hookTry(); else if (G.bt > 3.5) { G.bt = 0; ripple(h.x, h.y, 70); say("さわって！"); } }   // さわるまで待つ
+      else if (G.bt > 1.0) { cue("にげられた… もういちど"); scare(p); Sound.play("ng"); G.phase = "pause"; G.pt = 1.2; }
     }
   } else if (G.phase === "fight") fightStep(dt);
   else if (G.phase === "net") netStep(dt);
@@ -577,6 +602,11 @@ function draw() {
     g.save(); g.globalAlpha = 1 - sunk * .7; g.fillStyle = "#fff"; g.strokeStyle = "#24434a"; g.lineWidth = 2; g.beginPath(); g.arc(mx, my, 9, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#e4573d"; g.beginPath(); g.arc(mx, my, 9, Math.PI, 0); g.fill(); g.stroke(); g.restore();
     if (G.phase === "wait" && G.bite === "bite") { g.font = "900 64px sans-serif"; g.textAlign = "center"; g.lineWidth = 9; g.strokeStyle = "#fff"; g.fillStyle = "#e4573d"; const yy = my - 30 - Math.abs(Math.sin(G.t * 9)) * 10; g.strokeText("！", mx, yy); g.fillText("！", mx, yy); }
   }
+  // 3さい：字が読めなくても わかるように、ゆびの絵で さそう
+  if (young() && ((G.phase === "fight" && !G.hold) || G.phase === "net" || (G.phase === "wait" && G.bite === "bite"))) {
+    const wt = G.phase === "wait", hx = wt ? mx + 34 : W * .22, hy = (wt ? my + 62 : H * .84) + Math.abs(Math.sin(G.t * 5)) * 14;
+    g.fillStyle = "rgba(255,255,255,.85)"; g.beginPath(); g.arc(hx, hy, 40, 0, 7); g.fill(); g.font = "46px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#24434a"; g.fillText("👆", hx, hy + 2); g.textBaseline = "alphabetic";
+  }
   g.strokeStyle = "#fff"; G.ripples.forEach(r => { g.globalAlpha = 1 - r.t; g.lineWidth = 3; g.beginPath(); g.ellipse(r.x, r.y, r.r * r.t + 6, (r.r * r.t + 6) * .4, 0, 0, 7); g.stroke(); });
   g.globalAlpha = .9; g.fillStyle = "#fff"; G.drops.forEach(d => { g.beginPath(); g.arc(d.x, d.y, 4 * (1 - d.t) + 1, 0, 7); g.fill(); }); g.globalAlpha = 1;
 }
@@ -595,8 +625,8 @@ function gotFish(p) {
   const light = (k, num) => cells.forEach((c, i) => { c.classList.toggle("off", i >= k); c.textContent = num && i < k ? i + 1 : ""; });
   const nameStep = () => { if (!live()) return; old && old.n >= 2 ? finish() : young() ? name3() : name6(); };
   function name3() {
-    const c = f.kana[0], pool = [...new Set(FISH.map(x => x.kana[0]))].filter(x => x !== c);
-    ask(`「${f.kana}」の はじめの もじは？`, `${f.kana}。はじめの もじは どれ？`); choices(gq, shuffle([c, ...shuffle(pool).slice(0, 2)]).map(v => ({ v, html: v })), c, finish);
+    const other = pick(FISH.filter(x => x.id !== f.id && x.unit === f.unit));
+    ask(`「${f.kana}」は どっち？`, `${f.kana}は どっち？`); choices(gq, shuffle([f, other]).map(x => ({ v: x.id, html: `<img src="img/${x.id}.webp" alt="">` })), f.id, finish);
   }
   function name6() {
     const chars = [...f.name], look = { "ソ": "ン", "ン": "ソ", "シ": "ツ", "ツ": "シ", "ク": "ワ", "ワ": "ク", "コ": "ユ", "ユ": "コ", "ナ": "メ", "メ": "ナ", "マ": "ア", "ア": "マ", "ウ": "ワ" };
