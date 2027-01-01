@@ -33,6 +33,7 @@
   #s-home { background: url(img/bg-kawa.webp) center / cover, #7cc5cc; align-items: center; }
   #s-home .bar { width: 100%; }
   .homebox { margin: auto; width: min(440px, calc(100% - 32px)); background: rgba(253,252,245,.94); border-radius: 28px; padding: 20px 20px 24px; text-align: center; }
+  #to-sync { margin: 14px 0 -10px; padding: 8px 12px; border: 0; background: none; color: #55757b; font: inherit; font-size: 13px; text-decoration: underline; }
   .homebox h1 { font-size: 34px; margin: 0 0 2px; letter-spacing: .06em; }
   .homebox .fishes { height: 92px; display: flex; justify-content: center; align-items: center; gap: 6px; }
   .homebox .fishes img { max-height: 80px; max-width: 46%; }
@@ -150,6 +151,7 @@
       <button class="big" id="go">つりに いく</button>
       <div class="two"><button class="big sub" id="to-zukan"></button><button class="big sub" id="to-tank">すいそう</button></div>
     </div>
+    <button id="to-sync"></button>
   </div>
 </div>
 
@@ -202,11 +204,11 @@ const cubeCls = u => ({ 10: "red", 50: "yel", 200: "grn" })[u] || "";
 const meters = cm => cm < 100 ? `${cm}センチ` : `${Math.floor(cm / 100)}メートル${cm % 100 ? `${cm % 100}センチ` : ""}`;
 const unitWord = f => home(f) === "kujira" ? "とう" : "ひき";
 
-/* ---- 記録（この端末の中だけ。3さいと6さいで分ける） ---- */
+/* ---- 記録（まずこの端末に保存。共有は sync.js。3さいと6さいで分ける） ---- */
 const KEY = "kids-tsuri-v1";
 let DB = { age: 3, 3: { got: {}, seen: {} }, 6: { got: {}, seen: {} } };
 try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d[3] && d[6]) DB = d; } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} if (window.Sync) Sync.touch(); };
 const me = () => DB[DB.age], kinds = () => Object.keys(me().got).length;
 const total = () => Object.values(me().got).reduce((s, g) => s + g.n, 0);
 const young = () => DB.age === 3;
@@ -739,5 +741,6 @@ tcv.addEventListener("pointerdown", e => { const r = tcv.getBoundingClientRect()
 if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
 P = PLACES.find(p => p.id === DB.place) || P; loadPlace(P.id); renderHome(); requestAnimationFrame(loop);
 </script>
+<script src="sync.js"></script>
 </body>
 </html>
