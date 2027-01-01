@@ -6,8 +6,7 @@ const K = {
   NEED: r => r < 3 ? 3 : r < 6 ? 4 : 5,          // 大物が出るまでに つる数（あそんだ回数で ふえる）
   SPEED: 1.05, LIMIT: .55,                       // 魚がついてくる速さ、糸が切れる のび（どちらも つった所から あみまでの長さが1）
   BOSS_SPEED: .7, BOSS_LIMIT: .5,
-  BOSS: ["itou", "nishikigoi", "koi", "namazu", "unagi"],
-  LOOK: [["funa", "koi", "tanago"], ["tanago", "oikawa"], ["oikawa", "ayu", "yamame", "nijimasu", "itou"], ["dojou", "unagi", "namazu"], ["nishikigoi", "koi"]],   // 見た目が にている なかま
+  // 大物（boss）と、見た目が にている なかま（look）は、fish.js の場所（PLACES）に書いてある
 
   start() {
     show("s-fish"); fit(); $("#sheet").classList.remove("on"); $("#hud").classList.remove("on"); cue("");
@@ -15,21 +14,22 @@ const K = {
     Object.assign(G, { phase: "kids", ripples: [], drops: [], pool: [] });
     Object.assign(this, { need: this.NEED(r), n: 0, boss: null, hook: null, finger: null, got: null, idle: 0, demo: 0, ct: 0, nx: W / 2 });
     // おだい：まだ つっていない魚から先に。はじめの3回は、にた魚を まぜない
-    const all = FISH.filter(f => f.id !== "itou"), fresh = all.filter(f => !me().got[f.id] && f.id !== me().last);
-    this.odai = pick(fresh.length ? fresh : all.filter(f => f.id !== me().last)); me().last = this.odai.id; save();
-    const like = f => this.LOOK.some(g => g.includes(f.id) && g.includes(this.odai.id));
+    const all = inPlace(P.id).filter(f => f.rar < 4), fresh = all.filter(f => !me().got[f.id] && f.id !== me().last);
+    const common = fresh.filter(f => f.rar < 3);      // よく見る生き物から先に
+    this.odai = pick(common.length ? common : fresh.length ? fresh : all.filter(f => f.id !== me().last)); me().last = this.odai.id; save();
+    const like = f => P.look.some(g => g.includes(f.id) && g.includes(this.odai.id));
     this.others = shuffle(all.filter(f => f !== this.odai && (r >= 3 || !like(f)))).slice(0, 4);
     const lanes = shuffle([0, 1, 2, 3, 4, 5, 6, 7]);
     lanes.forEach((l, i) => this.add(i < 3 ? this.odai : this.others[(i - 3) % this.others.length], l, false, .12 + .76 * ((l * 3 + 1) % 8) / 7));
     $("#odai").hidden = false; this.card(); this.ask();
   },
-  ask() { say(this.boss ? "おおものだ！ ゆっくり ひっぱって！" : `${this.odai.kana}を つってね。ゆびで さわって、あみまで ひっぱるよ`); },
+  ask() { if (P.friend) return say(this.boss ? "おおきいのが きた！ ゆっくり ひっぱって！" : `${this.odai.kana}を よんでね。ゆびで さわって、わっかまで ひっぱるよ`); say(this.boss ? "おおものだ！ ゆっくり ひっぱって！" : `${this.odai.kana}を つってね。ゆびで さわって、あみまで ひっぱるよ`); },
   card() {
     const f = this.boss ? this.boss.f : this.odai;
     $("#odai").innerHTML = `<img src="img/${f.id}.webp" alt=""><span><b>${this.boss ? "おおもの！" : f.kana}</b><i>${this.boss ? f.kana : Array.from({ length: this.need }, (_, i) => `<s class="${i < this.n ? "f" : ""}">★</s>`).join("")}</i></span>`;
   },
   add(f, lane, edge, x) {
-    const dir = pick([-1, 1]), len = S() * (f.unit === BLUE ? R(.25, .28) : R(.31, .35));
+    const dir = pick([-1, 1]), len = S() * (f.unit === BLUE ? R(.25, .28) : f.unit === 200 ? R(.38, .42) : R(.31, .35)) * slim(f);
     G.pool.push({ f, lane, len, dir, x: edge ? (dir > 0 ? -len : W + len) : x * W, y: this.laneY(lane), v: S() * R(.05, .1), ph: R(0, 6), rot: 0, dash: 0, stay: 0 });
   },
   laneY: l => lerp(farY() + H * .01, H * .62, l / 7),
@@ -48,7 +48,7 @@ const K = {
   mouth: p => [p.x + p.dir * p.len * .47 * Math.cos(p.rot), p.y + p.dir * p.len * .47 * Math.sin(p.rot)],
   grab() {
     const { x, y } = this.finger; let best = null, bd = 1;
-    G.pool.forEach(p => { if (p.gone || p.dash > 0) return; const d = Math.hypot((p.x - x) / (p.len * .5 + 16), (p.y - y) / (p.len * .2 + 18)); if (d < bd) { bd = d; best = p; } });
+    G.pool.forEach(p => { if (p.gone || p.dash > 0) return; const d = Math.hypot((p.x - x) / (p.len * .5 + 16), (p.y - y) / (p.len * Math.max(.2, asp(p.f) * .42) + 18)); if (d < bd) { bd = d; best = p; } });
     if (!best) return;
     const [mx, my] = this.mouth(best);
     const way = Math.max(this.U() * .7, Math.hypot(x - W / 2, y - H * .84));      // あみまでの長さ。画面の形がちがっても 同じ手ごたえにする
@@ -57,7 +57,7 @@ const K = {
   },
   snap() {
     const p = this.hook; this.hook = null; this.finger = null; p.dash = 1.3; p.dir = p.x < W / 2 ? 1 : -1; p.stay = 0;
-    Sound.play("snap"); Haptic.buzz("long"); splash(p.x, p.y, 14); this.msg("ぷつん！ ゆっくり ひっぱろう", "いとが きれちゃった。ゆっくり、ひっぱってね");
+    Sound.play("snap"); Haptic.buzz("long"); splash(p.x, p.y, 14); P.friend ? this.msg("するり！ ゆっくり ひっぱろう", "ボールが はなれちゃった。ゆっくり、ひっぱってね") : this.msg("ぷつん！ ゆっくり ひっぱろう", "いとが きれちゃった。ゆっくり、ひっぱってね");
   },
   msg(t, sp, hot = true, sec = 2.4) { cue(t, hot); this.ct = sec; if (sp) say(sp); },
 
@@ -68,8 +68,8 @@ const K = {
     const n = boss ? f.n[1] : RI(f.n[0], f.n[1]);
     m.got[f.id] = { n: (old ? old.n : 0) + 1, max: Math.max(old ? old.max : 0, n) }; m.seen[f.id] = 1; if (boss) m.rounds = (m.rounds || 0) + 1; save();
     Sound.play("splash"); Haptic.buzz("long"); splash(p.mx, p.my, 22);
-    if (boss) { this.isNew = !old; Sound.play("clear"); this.msg("おおものが つれた！", "やったあ！ おおものが つれた！"); return; }
-    if (f === this.odai) { this.n++; this.card(); Sound.play("ok"); this.msg(`${f.kana} ${this.n}ひきめ！`, `やった！ ${["いっぴき", "にひき", "さんびき", "よんひき", "ごひき"][this.n - 1]}！`); }
+    if (boss) { this.isNew = !old; Sound.play("clear"); P.friend ? this.msg(`${f.kana}に あえた！`, `やったあ！ ${f.kana}に あえた！`) : this.msg("おおものが つれた！", "やったあ！ おおものが つれた！"); return; }
+    if (f === this.odai) { this.n++; this.card(); Sound.play("ok"); this.msg(`${f.kana} ${this.n}${unitWord(f)}め！`, `やった！ ${(P.friend ? ["いっとう", "にとう", "さんとう", "よんとう", "ごとう"] : ["いっぴき", "にひき", "さんびき", "よんひき", "ごひき"])[this.n - 1]}！`); }
     else this.msg(`これは ${f.kana}`, `これは ${f.kana}。${this.odai.kana}を さがしてね`, false);
   },
   after() {
@@ -80,14 +80,14 @@ const K = {
   },
   callBoss() {
     G.pool.forEach(p => { p.gone = 1; p.dir = p.x < W / 2 ? -1 : 1; p.v = S() * .9; });
-    const c = this.BOSS.filter(id => id !== this.odai.id), fresh = c.filter(id => !me().got[id]), f = byId(fresh.length ? fresh[0] : pick(c)), len = Math.min(S() * .78, H * .8);
+    const c = P.boss.filter(id => id !== this.odai.id), fresh = c.filter(id => !me().got[id]), f = byId(fresh.length ? fresh[0] : pick(c)), len = Math.min(S() * .78, H * .8) * slim(f);
     this.boss = { f, lane: 3, len, dir: 1, x: -len * .7, y: H * .46, v: S() * .16, ph: 0, rot: 0, dash: 0, stay: 0 }; G.pool.push(this.boss);
     this.card(); this.idle = 0; Sound.play("warn"); Haptic.buzz("long"); this.msg("おおものが きた！", "おおものが きたぞ！ ゆっくり ひっぱって！", true, 3);
   },
   finish(f) {
     show("s-got"); $("#s-got").scrollTop = 0; ++gotSeq;
-    $("#got").innerHTML = `<h2>おおもの！ ${f.kana}</h2><div class="measure"><img src="img/${f.id}.webp" alt=""></div>${this.isNew ? '<span class="new">ずかんに とうろく！</span>' : ""}<div class="fact"></div><div class="row"><button class="big" id="again">もういちど つる</button><button class="big sub" id="gz">ずかん</button><button class="big sub" id="gh">おわる</button></div>`;
-    $(".fact").textContent = f.fact; Sound.play("clear"); say(`${f.kana}！ ${f.fact}`); gotButtons();
+    $("#got").innerHTML = `<h2>${P.friend ? f.kana + "に あえた！" : "おおもの！ " + f.kana}</h2><div class="measure"${narrow(f)}><img src="img/${f.id}.webp" alt=""></div>${this.isNew ? '<span class="new">ずかんに とうろく！</span>' : ""}<div class="fact"></div><div class="row"><button class="big" id="again">もういちど</button><button class="big sub" id="gp">ばしょを かえる</button><button class="big sub" id="gz">ずかん</button></div>`;
+    $(".fact").textContent = f.fact; Sound.play("clear"); say(`${f.kana}！ ${f.fact}`); gotButtons(); const q = gotSeq; if (this.isNew) praise(() => q === gotSeq && $("#s-got").classList.contains("on"));
   },
 
   /* ---- 時間を進める ---- */
@@ -131,13 +131,11 @@ const K = {
     drawWater();
     const h = this.hook, fg = this.finger, nr = S() * .24, ny = H * .82, nx = this.nx, wild = p => p.dash > 0 || p === h;
     const one = p => { drawFish(g, SHADOW[p.f.id], p.x + 4, p.y + p.len * .07, p.len, p.dir, G.t * (wild(p) ? 14 : 5) + p.ph, .05, .25, p.rot); drawFish(g, IMG[p.f.id], p.x, p.y, p.len, p.dir, G.t * (wild(p) ? 14 : 5) + p.ph, .05, 1, p.rot); };
-    G.pool.forEach(p => { if (p !== h) one(p); });
+    G.pool.forEach(p => { if (p !== h && p.f !== this.odai) one(p); }); G.pool.forEach(p => { if (p !== h && p.f === this.odai) one(p); });      // おだいの魚は、ほかの魚に かくれないよう 上に描く
     // あみ
-    g.lineCap = "round"; g.strokeStyle = "#7a5634"; g.lineWidth = 12; g.beginPath(); g.moveTo(nx, ny + nr * .5); g.lineTo(nx, H + 20); g.stroke();
-    if (this.got) { const p = this.got.p, l = Math.min(p.len, nr * 2.6); drawFish(g, IMG[p.f.id], nx, ny - Math.abs(Math.sin(this.got.t * 7)) * H * .03, l, p.dir, G.t * 9, .05, 1, 0); }
-    g.save(); g.beginPath(); g.ellipse(nx, ny, nr, nr * .5, 0, 0, 7); g.clip(); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 1.5; g.beginPath();
-    for (let i = -nr * 2; i < nr * 2; i += 15) { g.moveTo(nx + i, ny - nr); g.lineTo(nx + i + nr, ny + nr); g.moveTo(nx + i + nr, ny - nr); g.lineTo(nx + i, ny + nr); } g.stroke(); g.restore();
-    g.strokeStyle = h || this.got ? "#ffc53d" : "#f7f4e6"; g.lineWidth = h || this.got ? 11 : 8; g.beginPath(); g.ellipse(nx, ny, nr, nr * .5, 0, 0, 7); g.stroke();
+    g.lineCap = "round"; if (!P.friend) { g.strokeStyle = "#7a5634"; g.lineWidth = 12; g.beginPath(); g.moveTo(nx, ny + nr * .5); g.lineTo(nx, H + 20); g.stroke(); }
+    if (this.got) { const p = this.got.p, l = Math.min(p.len, nr * 2.6 * slim(p.f)); drawFish(g, IMG[p.f.id], nx, ny - Math.abs(Math.sin(this.got.t * 7)) * H * .03, l, p.dir, G.t * 9, .05, 1, 0); }
+    netMesh(nx, ny, nr); netRim(nx, ny, nr, h || this.got, 8);
     if (h) one(h);
     // さおと糸（引きすぎると 赤く 太くなる）
     const ten = h ? h.ten : 0, bx = W * .5 + S() * .42, by = H + 10, tx = fg ? lerp(W / 2 + S() * .3, fg.x, .35) : W / 2 + S() * .3, ty = H * .56 + ten * H * .06, cx = lerp(bx, tx, .3), cy = lerp(by, ty, .75);

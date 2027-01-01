@@ -56,7 +56,7 @@
   #cue { position: absolute; z-index: 2; left: 0; right: 0; top: calc(118px + env(safe-area-inset-top)); text-align: center; font-weight: 800; font-size: clamp(17px, 5vw, 28px); color: #fff; pointer-events: none; white-space: nowrap; }
   #cue span { display: inline-block; background: rgba(11,68,80,.82); border-radius: 99px; padding: 6px 18px; } #cue span:empty { display: none; }
   #cue.hot { color: #ffe27a; }
-  .cube { display: inline-block; width: 13px; height: 13px; border-radius: 3px; background: #5b9bd8; vertical-align: -2px; margin-right: 3px; } .cube.red { width: 18px; height: 18px; background: #df6b54; vertical-align: -4px; }
+  .cube { display: inline-block; width: 13px; height: 13px; border-radius: 3px; background: #5b9bd8; vertical-align: -2px; margin-right: 3px; } .cube.red, .cube.yel, .cube.grn { width: 18px; height: 18px; background: #df6b54; vertical-align: -4px; } .cube.yel { background: #e8b023; } .cube.grn { background: #4fa865; }
 
   /* 問題 */
   .sheet { position: absolute; z-index: 5; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, calc(100% - 20px)); max-height: calc(100% - 80px); overflow: auto; background: var(--paper); border-radius: 26px; padding: 16px 16px 18px; text-align: center; display: none; box-shadow: 0 8px 30px rgba(11,68,80,.35); }
@@ -88,7 +88,8 @@
   .measure img { display: block; width: 100%; }
   .measure .bl { display: grid; gap: 2px; margin-top: 4px; }
   .measure .bl i { aspect-ratio: 1; max-height: 44px; width: 100%; border-radius: 5px; background: #5b9bd8; border: 2px solid rgba(0,0,0,.18); font-style: normal; color: #fff; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center; }
-  .measure .bl.red i { background: #df6b54; }
+  .measure .bl.red i { background: #df6b54; } .measure .bl.yel i { background: #e8b023; } .measure .bl.grn i { background: #4fa865; }
+  .measure.tall { display: flex; justify-content: center; gap: 8px; height: min(300px, 42vh); } .measure.tall img { width: auto; height: 100%; } .measure.tall .bl { margin: 0; height: 100%; } .measure.tall .bl i { aspect-ratio: auto; width: 44px; max-height: none; min-height: 0; }
   .measure .bl i.off { opacity: .3; }
   .slots { display: flex; justify-content: center; gap: 6px; margin: 4px 0 14px; flex-wrap: wrap; }
   .slots b { width: 50px; height: 56px; border-radius: 12px; border: 3px dashed #9dbfc2; font-size: 32px; display: flex; align-items: center; justify-content: center; }
@@ -100,6 +101,18 @@
 
   /* 図鑑 */
   #s-zukan, #s-tank { background: var(--paper); }
+  .tabs { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0 12px 8px; }
+  .tabs button { background: #fff; border: 3px solid var(--line); border-radius: 14px; min-height: 48px; padding: 3px 2px; font-size: 14px; font-weight: 800; line-height: 1.25; white-space: nowrap; }
+  .tabs button small { display: block; font-size: 12px; color: #56757a; } .tabs button.on { border-color: var(--water); background: #dff3f3; }
+  @media (min-width: 620px) { .tabs { grid-template-columns: repeat(6, 1fr); } }
+  /* ばしょ えらび */
+  #s-place { background: #dff3f3; }
+  #places { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(118px, 1fr); gap: 12px; padding: 4px 14px calc(16px + env(safe-area-inset-bottom)); width: min(900px, 100%); margin: 0 auto; }
+  .place { position: relative; border-radius: 24px; border: 4px solid #fff; box-shadow: 0 4px 0 rgba(23,97,111,.25); background: #7cc5cc center 12% / cover; overflow: hidden; padding: 0; display: flex; align-items: center; justify-content: center; }
+  .place:active { transform: translateY(3px); box-shadow: none; }
+  .place img { width: 66%; max-height: 62%; object-fit: contain; margin-bottom: 30px; filter: drop-shadow(0 3px 3px rgba(11,68,80,.4)); }
+  .place span { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(253,252,245,.93); padding: 4px 6px; font-weight: 800; font-size: clamp(15px, 4.4vw, 20px); white-space: nowrap; } .place small { font-size: 13px; color: #56757a; margin-left: 6px; }
+  @media (orientation: landscape) { #places { grid-template-columns: repeat(3, 1fr); } }
   #zgrid { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); grid-auto-rows: min-content; gap: 12px; padding: 6px 14px 30px; }
   .card { background: #fff; border-radius: 20px; border: 2px solid var(--line); padding: 10px 8px; min-height: 142px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
   .card .im { height: 74px; display: flex; align-items: center; justify-content: center; }
@@ -125,13 +138,18 @@
   <div class="bar"><a class="ico" id="toapps" href="../" hidden>← アプリえらび</a><span></span><button class="ico snd"></button></div>
   <div class="homebox">
     <h1>さかなつり</h1>
-    <div class="fishes"><img src="img/yamame.webp" alt=""><img src="img/nishikigoi.webp" alt=""></div>
+    <div class="fishes"><img src="img/madai.webp" alt=""><img src="img/zatou.webp" alt=""></div>
     <div class="ages"><button data-age="3">3さい</button><button data-age="6">6さい</button></div>
     <div class="menu">
       <button class="big" id="go">つりに いく</button>
       <div class="two"><button class="big sub" id="to-zukan"></button><button class="big sub" id="to-tank">すいそう</button></div>
     </div>
   </div>
+</div>
+
+<div class="screen" id="s-place">
+  <div class="bar"><button class="ico home">← もどる</button><h2>どこへ いく？</h2><button class="ico snd"></button></div>
+  <div id="places"></div>
 </div>
 
 <div class="screen" id="s-fish">
@@ -146,11 +164,13 @@
 <div class="screen" id="s-got"><div id="got"></div></div>
 
 <div class="screen" id="s-zukan">
-  <div class="bar"><button class="ico home">← もどる</button><h2>さかな ずかん</h2><span class="count" id="zcount"></span></div>
+  <div class="bar"><button class="ico home">← もどる</button><h2>ずかん</h2><span class="count" id="zcount"></span></div>
+  <div class="tabs" id="ztabs"></div>
   <div id="zgrid"></div>
 </div>
 <div class="screen" id="s-tank">
   <div class="bar"><button class="ico home">← もどる</button><h2>じぶんの すいそう</h2><button class="ico snd"></button></div>
+  <div class="tabs" id="ttabs"></div>
   <canvas id="tcv"></canvas>
 </div>
 <div id="detail"><div></div></div>
@@ -167,6 +187,11 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const FISH = window.FISH, byId = id => FISH.find(f => f.id === id);
 const BLUE = 2;                       // unit がこれなら小さいブロック（青）
+const PLACES = window.PLACES; let P = PLACES[0];          // いまの 場所
+const inPlace = id => FISH.filter(f => f.at === id), gotIn = id => inPlace(id).filter(f => me().got[f.id]).length;
+const cubeCls = u => ({ 10: "red", 50: "yel", 200: "grn" })[u] || "";
+const meters = cm => cm < 100 ? `${cm}センチ` : `${Math.floor(cm / 100)}メートル${cm % 100 ? `${cm % 100}センチ` : ""}`;
+const unitWord = f => P.friend || f.at === "kujira" ? "とう" : "ひき";
 
 /* ---- 記録（この端末の中だけ。3さいと6さいで分ける） ---- */
 const KEY = "kids-tsuri-v1";
@@ -193,10 +218,12 @@ const hush = () => { try { speechSynthesis.cancel(); } catch (e) {} };
 
 /* ---- 絵 ---- */
 const IMG = {}, SHADOW = {};
+const wait = {};
 function load(id) {
-  return new Promise(ok => {
+  return wait[id] = wait[id] || new Promise(ok => {
     const im = new Image();
     im.onload = () => {
+      if (!wait[id]) return ok();
       IMG[id] = im;
       const c = document.createElement("canvas"), k = Math.min(1, 360 / im.width);
       c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
@@ -205,11 +232,18 @@ function load(id) {
       x.globalCompositeOperation = "source-in"; x.fillStyle = "#0b3b47"; x.fillRect(0, 0, c.width, c.height);
       SHADOW[id] = c; ok();
     };
-    im.onerror = ok; im.src = `img/${id}.webp`;
+    im.onerror = () => { delete wait[id]; ok(); }; im.src = `img/${id}.webp`;
   });
 }
-const BG = new Image(); BG.src = "img/bg-kawa.webp";
-const ready = Promise.all(FISH.map(f => load(f.id)));
+/* 絵は 場所ごとに読みこむ（80種を いちどに持つと、古いiPadでは重い）。ほかの場所の絵は すてる */
+const BGS = {}; let BG = null;
+const asp = f => { const im = IMG[f.id]; return im ? im.height / im.width : .4; };
+const slim = f => Math.min(1, .8 / asp(f));            // たてに長い生き物は、そのぶん はばを せまく
+function loadPlace(id) {
+  const ids = inPlace(id).map(f => f.id); Object.keys(wait).forEach(k => { if (!ids.includes(k)) { delete wait[k]; delete IMG[k]; delete SHADOW[k]; } });
+  if (!BGS[id]) { BGS[id] = new Image(); BGS[id].src = `img/bg-${id}.webp`; } BG = BGS[id];
+  const bg = BG; return Promise.race([Promise.all([...ids.map(load), new Promise(ok => { if (bg.complete) ok(); else bg.onload = bg.onerror = ok; })]), new Promise(ok => setTimeout(ok, 9000))]);
+}
 
 /* 魚を、体をくねらせながら描く（たてに細く切って、少しずつ上下にずらす）。絵は左向き。dir=1 で右向き */
 const SC = document.createElement("canvas"), sg = SC.getContext("2d");
@@ -243,11 +277,25 @@ function renderHome() {
   $("#to-zukan").textContent = `ずかん ${kinds()} / ${FISH.length}`;
 }
 $$(".ages button").forEach(b => b.onclick = () => { DB.age = +b.dataset.age; save(); Sound.play("tap"); say(b.textContent); renderHome(); });
-$("#go").onclick = () => { Sound.play("start"); startTrip(); };
-$("#to-zukan").onclick = () => { Sound.play("tap"); renderZukan(); show("s-zukan"); };
-$("#to-tank").onclick = () => { Sound.play("tap"); show("s-tank"); };
+$("#go").onclick = () => { Sound.play("tap"); renderPlaces(); show("s-place"); say("どこへ いく？"); };
+function renderPlaces() {
+  const box = $("#places"); box.innerHTML = "";
+  PLACES.forEach(p => { const b = document.createElement("button"); b.className = "place"; b.dataset.id = p.id; b.style.backgroundImage = `url(img/bg-${p.id}.webp)`; b.innerHTML = `<img src="img/${p.icon}.webp" alt=""><span>${p.name}<small>${gotIn(p.id)}/${inPlace(p.id).length}</small></span>`;
+    b.onclick = () => goPlace(p); box.append(b); });
+}
+let going = false;
+function goPlace(p) {
+  if (going) return; going = true; P = p; Sound.play("start"); say(p.name); DB.place = p.id; save();
+  const b = $(`.place[data-id=${p.id}] span`); if (b) b.textContent = "じゅんび中…";
+  loadPlace(p.id).then(() => { going = false; if ($("#s-place").classList.contains("on")) startTrip(); });
+}
+/* ずかんと 水そうの、場所の きりかえ */
+let tab = "kawa";
+function tabs(el, pick) { el.innerHTML = ""; PLACES.forEach(p => { const b = document.createElement("button"); b.className = p.id === tab ? "on" : ""; b.innerHTML = `${p.name}<small>${gotIn(p.id)} / ${inPlace(p.id).length}</small>`; b.onclick = () => { tab = p.id; Sound.play("tap"); pick(); }; el.append(b); }); }
+$("#to-zukan").onclick = () => { Sound.play("tap"); tab = P.id; renderZukan(); show("s-zukan"); };
+$("#to-tank").onclick = () => { Sound.play("tap"); tab = P.id; show("s-tank"); };
 $("#odai").onclick = () => K.ask();
-$("#fish-back").onclick = () => { Sound.play("tap"); hush(); show("s-home"); };
+$("#fish-back").onclick = () => { Sound.play("tap"); hush(); renderPlaces(); show("s-place"); };
 
 /* ==== つり ==== */
 const cv = $("#cv"), g = cv.getContext("2d");
@@ -262,11 +310,12 @@ function fit() {
 addEventListener("resize", () => { fit(); fitTank(); }); fit();
 const S = () => Math.min(W, H * .8);
 const farY = () => H * .34, nearY = () => H * .66, dockY = () => H * .86;
-const lenPx = (f, cm) => S() * (.19 + .38 * Math.sqrt(cm / 110));
+const grow = (cm, a, b, c) => cm <= 110 ? a + b * Math.sqrt(cm / 110) : a + b + c * Math.log2(cm / 110);   // 1メートルを こえたら、のびかたを ゆるやかに
+const lenPx = (f, cm) => S() * grow(cm, .19, .38, .075) * slim(f);
 
 function chooseSpecies(good) {
-  const k = kinds();
-  const w = FISH.map(f => {
+  const k = gotIn(P.id), list = inPlace(P.id);
+  const w = list.map(f => {
     if (f.rar === 4) return k >= 6 ? (good ? .9 : .4) : 0;     // ぬしは、6しゅるい つってから
     let v = [0, 10, k >= 1 ? 6 : 2, k >= 3 ? 1.6 : 0][f.rar];
     if (good && f.rar >= 2) v *= 1.7;
@@ -274,8 +323,8 @@ function chooseSpecies(good) {
     return v;
   });
   let r = Math.random() * w.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < w.length; i++) { r -= w[i]; if (r < 0) return FISH[i]; }
-  return FISH[0];
+  for (let i = 0; i < w.length; i++) { r -= w[i]; if (r < 0) return list[i]; }
+  return list[0];
 }
 function newFish(good) {
   const f = chooseSpecies(good), n = RI(f.n[0], f.n[1]);
@@ -292,7 +341,7 @@ function startTrip() {
   baitQuiz(first => {
     G.good = first;
     G.pool.push(newFish(first), newFish(first));
-    if (first) say("ぴかぴかの えさが できたよ。さかなが よってきた"); else say("さかなが よってきたよ");
+    const who = P.friend ? "みんな" : "さかな"; say((first ? "ぴかぴかの えさが できたよ。" : "") + `${who}が よってきたよ`);
     toAim();
   });
 }
@@ -396,8 +445,8 @@ function startFight() {
   G.F = { p, x: G.hook.x, y: G.hook.y, d: clamp((nearY() - G.hook.y) / (nearY() - farY()), .85, 1), ten: .15, st: 1, run: null, warn: 0, tm: 1.1, dir: 1, reelT: 0 };
   me().seen[f.id] = 1; save();
   Sound.play("bite"); Haptic.buzz("long"); splash(G.hook.x, G.hook.y, 16);
-  $("#hud").classList.add("on"); cue("かかった！ おして まきとろう", true);
-  if (total() < 3) say("かかった！ おして まきとろう");
+  $("#hud").classList.add("on"); const hi = P.friend ? "きたよ！" : "かかった！"; cue(hi + " おして まきとろう", true);
+  if (total() < 3) say(hi + " おして まきとろう");
 }
 const hint = () => total() < 5;      // なれてきたら、ことばの手がかりは出さない
 function fightStep(dt) {
@@ -436,7 +485,7 @@ function fightStep(dt) {
     else if (F.run === 0) cue("もぐった！ ゆびを はなして", true);
     else cue(F.run > 0 ? "はなすか、← ひだりで おさえて" : "はなすか、みぎで おさえて →", true);
   } else cue("");
-  if (F.ten >= 1) return lost("いとが きれちゃった！");
+  if (F.ten >= 1) return lost(P.friend ? "ボールが はなれちゃった！" : "いとが きれちゃった！");
   if (F.d >= 1.35) return lost("とおくへ にげちゃった！");
   if (F.d <= 0) startNet();
 }
@@ -448,7 +497,7 @@ function lost(msg) {
 
 /* ---- ④タモですくう ---- */
 const netR = () => S() * .17 + (G.F ? lenPx(G.F.p.f, G.F.p.cm) * .08 : 0);
-function startNet() { G.phase = "net"; G.hold = false; G.nt = R(0, 6); G.F.run = null; G.F.warn = 0; $("#hud").classList.remove("on"); cue("あみに はいったら タッチ！", true); Sound.play("start"); if (hint()) say("あみに はいったら さわって"); }
+function startNet() { G.phase = "net"; G.hold = false; G.nt = R(0, 6); G.F.run = null; G.F.warn = 0; $("#hud").classList.remove("on"); const net = P.friend ? "わっか" : "あみ"; cue(net + "に はいったら タッチ！", true); Sound.play("start"); if (hint()) say(net + "に はいったら さわって"); }
 function netStep(dt) {
   const F = G.F, w = 1.7 + F.p.f.sp * .7; G.nt += dt * w;
   const A = Math.min(W * .4, netR() * 2.1), ox = F.x;
@@ -458,7 +507,7 @@ function netStep(dt) {
 function netTry() {
   const F = G.F;
   if (Math.abs(F.x - W / 2) < netR() * .62) {
-    G.phase = "caught"; G.pt = 1.1; Sound.play("splash"); Sound.play("clear"); Haptic.buzz("long"); splash(F.x, F.y, 24); cue("つれた！", true);
+    G.phase = "caught"; G.pt = 1.1; Sound.play("splash"); Sound.play("clear"); Haptic.buzz("long"); splash(F.x, F.y, 24); cue(P.friend ? "あえた！" : "つれた！", true);
   } else {
     Sound.play("splash"); splash(W / 2, H * .72, 10); F.d = .38; F.ten = .2; F.tm = .8; G.phase = "fight"; G.hold = false; $("#hud").classList.add("on");
     cue("おしい！", true); if (hint()) say("おしい！ もういちど ひっぱろう");
@@ -505,7 +554,7 @@ function update(dt) {
 function cover(im) { const k = Math.max(W / im.width, H / im.height), w = im.width * k, h = im.height * k; g.drawImage(im, (W - w) / 2, clamp(H * .21 - h * .21, H - h, 0), w, h); }   // 岸の線を、いつも上から2割の高さに
 function drawWater() {
   g.clearRect(0, 0, W, H);
-  if (BG.complete && BG.width) cover(BG); else { const q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, "#8fd0d3"); q.addColorStop(1, "#2f8f9d"); g.fillStyle = q; g.fillRect(0, 0, W, H); }
+  if (BG && BG.complete && BG.width) cover(BG); else { const q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, "#8fd0d3"); q.addColorStop(1, "#2f8f9d"); g.fillStyle = q; g.fillRect(0, 0, W, H); }
   // 水面のゆらぎ
   g.strokeStyle = "rgba(255,255,255,.28)"; g.lineWidth = 2; g.lineCap = "round";
   for (let i = 0; i < 9; i++) { const y = lerp(H * .32, H * .8, i / 8), x = ((i * 137 + G.t * 9 * (1 + i % 3)) % (W + 120)) - 60; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 14, y - 5, x + 28, y); g.quadraticCurveTo(x + 42, y + 5, x + 56, y); g.stroke(); }
@@ -540,11 +589,10 @@ function draw() {
   const nr = netR();
   if (G.phase === "net" || G.phase === "caught" || G.phase === "fight") {
     const nx = W / 2, ny = G.phase === "fight" ? H * .86 : H * .735; g.save(); g.globalAlpha = G.phase === "fight" ? .55 : 1;
-    g.strokeStyle = "#7a5634"; g.lineWidth = 11; g.beginPath(); g.moveTo(nx, ny + nr * .5); g.lineTo(nx - S() * .06, H + 20); g.stroke();
-    g.save(); g.beginPath(); g.ellipse(nx, ny, nr, nr * .5, 0, 0, 7); g.clip(); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 1.5; g.beginPath();
-    for (let i = -nr * 2; i < nr * 2; i += 15) { g.moveTo(nx + i, ny - nr); g.lineTo(nx + i + nr, ny + nr); g.moveTo(nx + i + nr, ny - nr); g.lineTo(nx + i, ny + nr); } g.stroke(); g.restore();
+    if (!P.friend) { g.strokeStyle = "#7a5634"; g.lineWidth = 11; g.beginPath(); g.moveTo(nx, ny + nr * .5); g.lineTo(nx - S() * .06, H + 20); g.stroke(); }
+    netMesh(nx, ny, nr);
     const hit = G.phase === "net" && Math.abs(F.x - nx) < nr * .62;
-    g.strokeStyle = hit ? "#ffc53d" : "#f7f4e6"; g.lineWidth = hit ? 10 : 7; g.beginPath(); g.ellipse(nx, ny, nr, nr * .5, 0, 0, 7); g.stroke(); g.restore();
+    netRim(nx, ny, nr, hit, 7); g.restore();
   }
   // さお
   g.lineCap = "round"; const cx = lerp(bx, tx, .35), cy = lerp(by, ty, .75);
@@ -564,6 +612,16 @@ function draw() {
   }
   drawDrops();
 }
+/* あみ（くじらの うみでは、赤と白の うきわ） */
+function netMesh(x, y, r) {
+  if (P.friend) return; g.save(); g.beginPath(); g.ellipse(x, y, r, r * .5, 0, 0, 7); g.clip(); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 1.5; g.beginPath();
+  for (let i = -r * 2; i < r * 2; i += 15) { g.moveTo(x + i, y - r); g.lineTo(x + i + r, y + r); g.moveTo(x + i + r, y - r); g.lineTo(x + i, y + r); } g.stroke(); g.restore();
+}
+function netRim(x, y, r, hot, w) {
+  if (!P.friend) { g.strokeStyle = hot ? "#ffc53d" : "#f7f4e6"; g.lineWidth = hot ? w + 3 : w; g.beginPath(); g.ellipse(x, y, r, r * .5, 0, 0, 7); g.stroke(); return; }
+  const t = r * .2; g.save(); g.lineCap = "butt"; g.strokeStyle = hot ? "#ffc53d" : "#24434a"; g.lineWidth = t + (hot ? 12 : 5); g.beginPath(); g.ellipse(x, y, r, r * .5, 0, 0, 7); g.stroke();
+  for (let i = 0; i < 8; i++) { g.strokeStyle = i % 2 ? "#fff" : "#e4573d"; g.lineWidth = t; g.beginPath(); g.ellipse(x, y, r, r * .5, 0, i * Math.PI / 4, (i + 1) * Math.PI / 4 + .01); g.stroke(); } g.restore();
+}
 function drawDrops() {
   g.strokeStyle = "#fff"; G.ripples.forEach(r => { g.globalAlpha = 1 - r.t; g.lineWidth = 3; g.beginPath(); g.ellipse(r.x, r.y, r.r * r.t + 6, (r.r * r.t + 6) * .4, 0, 0, 7); g.stroke(); });
   g.globalAlpha = .9; g.fillStyle = "#fff"; G.drops.forEach(d => { g.beginPath(); g.arc(d.x, d.y, 4 * (1 - d.t) + 1, 0, 7); g.fill(); }); g.globalAlpha = 1;
@@ -573,12 +631,16 @@ function loop(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts
 
 /* ==== つれたあと：長さ → 名前 → 図鑑 ==== */
 let gotSeq = 0;
+const narrow = f => asp(f) > .62 && asp(f) <= 1.5 ? ` style="width:min(100%, ${Math.round(300 / asp(f))}px, ${Math.round(40 / asp(f))}vh)"` : "";      // せの高い生き物は、はばを せまくして 1画面に入れる
 function gotButtons() {
-  $("#again").onclick = () => { Sound.play("start"); hush(); startTrip(); }; $("#gz").onclick = () => { Sound.play("tap"); hush(); renderZukan(); show("s-zukan"); }; $("#gh").onclick = () => { Sound.play("tap"); hush(); show("s-home"); };
+  $("#again").onclick = () => { Sound.play("start"); hush(); startTrip(); }; $("#gz").onclick = () => { Sound.play("tap"); hush(); tab = P.id; renderZukan(); show("s-zukan"); }; $("#gp").onclick = () => { Sound.play("tap"); hush(); renderPlaces(); show("s-place"); };
+}
+function praise(live) {       // その場所を ぜんぶ あつめたとき
+  if (gotIn(P.id) === inPlace(P.id).length) setTimeout(() => live() && say(kinds() === FISH.length ? "すごい！ ずかんが ぜんぶ うまったよ！" : `すごい！ ${P.name}は、ぜんぶ みつけたよ！`), 7000);
 }
 function gotFish(p) {
   const f = p.f, old = me().got[f.id]; show("s-got"); $("#s-got").scrollTop = 0; const seq = ++gotSeq, live = () => seq === gotSeq && $("#s-got").classList.contains("on");
-  const box = $("#got"); box.innerHTML = `<h2>${old ? label(f) + "が つれた！" : "あたらしい さかなだ！"}</h2><div class="measure"><img src="img/${f.id}.webp" alt=""><div class="bl ${f.unit === BLUE ? "" : "red"}" style="grid-template-columns:repeat(${p.n},1fr)">${"<i class=off></i>".repeat(p.n)}</div></div><div id="gq"></div>`;
+  const box = $("#got"); box.innerHTML = `<h2>${old ? label(f) + (P.friend ? "に あえた！" : "が つれた！") : P.friend ? "はじめて あえた！" : "はじめて つれた！"}</h2><div class="measure ${asp(f) > 1.5 ? "tall" : ""}"${narrow(f)}><img src="img/${f.id}.webp" alt=""><div class="bl ${cubeCls(f.unit)}" style="grid-template-${asp(f) > 1.5 ? "rows" : "columns"}:repeat(${p.n},1fr)">${"<i class=off></i>".repeat(p.n)}</div></div><div id="gq"></div>`;
   const gq = $("#gq"), cells = $$("#got .bl i"), rec = old ? old.max : 0;
   // 記録は先に残す（途中でとじても、つった魚は消えない）
   me().got[f.id] = { n: (old ? old.n : 0) + 1, max: Math.max(rec, p.n) }; save();
@@ -602,11 +664,11 @@ function gotFish(p) {
     if (!live()) return; light(p.n, true);
     const isNew = !old, best = old && p.n > rec;
     $("#got h2").textContent = label(f);
-    gq.innerHTML = `${isNew ? '<span class="new">ずかんに とうろく！</span>' : best ? '<span class="new">じぶんの さいこう きろく！</span>' : ""}<div class="fact"></div><div class="row"><button class="big" id="again">もういちど つる</button><button class="big sub" id="gz">ずかん</button><button class="big sub" id="gh">おわる</button></div>`;
+    gq.innerHTML = `${isNew ? '<span class="new">ずかんに とうろく！</span>' : best ? '<span class="new">じぶんの さいこう きろく！</span>' : ""}<div class="fact"></div><div class="row"><button class="big" id="again">もういちど</button><button class="big sub" id="gp">ばしょを かえる</button><button class="big sub" id="gz">ずかん</button></div>`;
     $(".fact").textContent = f.fact; if (isNew || best) Sound.play("clear");
     say((isNew ? "ずかんに とうろく。" : best ? "さいこう きろく。" : "") + f.fact);
     gotButtons();
-    if (isNew && kinds() === FISH.length) setTimeout(() => live() && say("すごい！ ぜんぶの さかなを つったよ！"), 6000);
+    if (isNew) praise(live);
   }
   light(p.n, false);
   const diff = Math.abs(p.n - rec);
@@ -617,18 +679,18 @@ function gotFish(p) {
 }
 
 /* ==== 図鑑 ==== */
-const cube = f => `<span class="cube ${f.unit === BLUE ? "" : "red"}"></span>`;
+const cube = f => `<span class="cube ${cubeCls(f.unit)}"></span>`;
 function renderZukan() {
-  $("#zcount").textContent = `${kinds()} / ${FISH.length}`; const z = $("#zgrid"); z.innerHTML = "";
-  FISH.forEach(f => {
+  $("#zcount").textContent = `${kinds()} / ${FISH.length}`; const z = $("#zgrid"); z.innerHTML = ""; z.scrollTop = 0; tabs($("#ztabs"), renderZukan);
+  inPlace(tab).forEach(f => {
     const got = me().got[f.id], seen = me().seen[f.id], b = document.createElement("button"); b.className = "card" + (got ? "" : seen ? " seen" : " un") + (f.rar >= 3 ? " rare" : "");
-    b.innerHTML = got ? `<span class="im"><img src="img/${f.id}.webp" alt=""></span><b>${label(f)}</b><small>${young() ? "" : `${cube(f)}${got.max}こぶん・`}${got.n}ひき</small>` : seen ? `<span class="im"><img src="img/${f.id}.webp" alt=""></span><b>？？？</b><small>${f.kuse}</small>` : `<span class="im">？</span><b>？？？</b><small>${f.rar === 4 ? "かわの ぬし" : f.rar === 3 ? "めったに いない" : "まだ あってない"}</small>`;
-    b.onclick = () => { Sound.play("tap"); if (got) detail(f, got); else say(seen ? "にげられた さかなだよ。つぎは つろう" : "まだ あっていない さかなだよ"); }; z.append(b);
+    b.innerHTML = got ? `<span class="im"><img src="img/${f.id}.webp" alt=""></span><b>${label(f)}</b><small>${young() ? "" : `${cube(f)}${got.max}こぶん・`}${got.n}${unitWord(f)}</small>` : seen ? `<span class="im"><img src="img/${f.id}.webp" alt=""></span><b>？？？</b><small>${f.kuse}</small>` : `<span class="im">？</span><b>？？？</b><small>${f.rar === 4 ? "ここの ぬし" : f.rar === 3 ? "めったに いない" : "まだ あってない"}</small>`;
+    b.onclick = () => { Sound.play("tap"); if (got) detail(f, got); else say(seen ? "にげられちゃった。つぎは がんばろう" : "まだ あっていないよ"); }; z.append(b);
   });
 }
 function detail(f, got) {
   const d = $("#detail"); d.classList.add("on"); const cm = got.max * f.unit;
-  d.firstElementChild.innerHTML = `<img src="img/${f.id}.webp" alt=""><h2>${label(f)}</h2><p style="margin:4px 0">${young() ? `${got.n}ひき つったよ` : `いちばん おおきいのは <b>${cube(f)}${got.max}こぶん</b>（${cm}センチ）・${got.n}ひき`}</p><div class="fact">${f.fact}${young() ? "" : `<br>つりの くせ：${f.kuse}`}</div><button class="big">とじる</button>`;
+  d.firstElementChild.innerHTML = `<img src="img/${f.id}.webp" alt=""><h2>${label(f)}</h2><p style="margin:4px 0">${young() ? `${got.n}${unitWord(f)} ${f.at === "kujira" ? "あったよ" : "つったよ"}` : `いちばん おおきいのは <b>${cube(f)}${got.max}こぶん</b><span style="white-space:nowrap">（${meters(cm)}）</span>・${got.n}${unitWord(f)}`}</p><div class="fact">${f.fact}${young() ? "" : `<br>くせ：${f.kuse}`}</div><button class="big">とじる</button>`;
   d.querySelector("button").onclick = () => { Sound.play("tap"); hush(); d.classList.remove("on"); }; say(`${f.kana}。${f.fact}`);
 }
 $("#detail").addEventListener("click", e => { if (e.target.id === "detail") { hush(); e.target.classList.remove("on"); } });
@@ -637,22 +699,25 @@ $("#detail").addEventListener("click", e => { if (e.target.id === "detail") { hu
 const tcv = $("#tcv"), tg = tcv.getContext("2d"), tank = { on: false, fish: [], t: 0, w: 0, h: 0, bub: [] };
 function fitTank() { const r = tcv.getBoundingClientRect(); if (!r.width) return; const d = Math.min(2, devicePixelRatio || 1); tank.w = r.width; tank.h = r.height; tcv.width = r.width * d; tcv.height = r.height * d; tg.setTransform(d, 0, 0, d, 0, 0); }
 function startTank() {
-  tank.on = true; fitTank(); const ids = Object.keys(me().got).filter(byId);
-  tank.fish = ids.map((id, i) => { const f = byId(id), cm = me().got[id].max * f.unit; return { f, len: Math.min(tank.w, tank.h * 1.1) * (.14 + .28 * Math.sqrt(cm / 110)), x: R(.15, .85) * tank.w, y: lerp(.14, .8, (i + .5) / ids.length) * tank.h, dir: pick([-1, 1]), v: R(16, 34) * f.sp, ph: R(0, 6), dash: 0 }; });
-  if (!ids.length) say("さかなを つると、ここで およぐよ"); drawTank(0);
+  tank.on = true; tabs($("#ttabs"), startTank); fitTank(); tank.fish = []; const at = tab; loadPlace(at).then(() => { if (tank.on && tab === at) fillTank(); });
+}
+function fillTank() {
+  const ids = inPlace(tab).map(f => f.id).filter(id => me().got[id]);
+  tank.fish = ids.map((id, i) => { const f = byId(id), cm = me().got[id].max * f.unit; return { f, len: Math.min(tank.w, tank.h * 1.1) * grow(cm, .14, .28, .05) * slim(f), x: R(.15, .85) * tank.w, y: lerp(.14, .8, (i + .5) / ids.length) * tank.h, dir: pick([-1, 1]), v: R(16, 34) * f.sp, ph: R(0, 6), dash: 0 }; });
+  if (!ids.length) say("つった さかなが、ここで およぐよ"); drawTank(0);
 }
 function drawTank(dt) {
-  const { w, h } = tank; tank.t += dt; const q = tg.createLinearGradient(0, 0, 0, h); q.addColorStop(0, "#a9e0e4"); q.addColorStop(1, "#2f8f9d"); tg.fillStyle = q; tg.fillRect(0, 0, w, h);
+  const { w, h } = tank; tank.t += dt; const q = tg.createLinearGradient(0, 0, 0, h); const col = PLACES.find(p => p.id === tab).tank; q.addColorStop(0, col[0]); q.addColorStop(1, col[1]); tg.fillStyle = q; tg.fillRect(0, 0, w, h);
   tg.fillStyle = "#e2cf9f"; tg.beginPath(); tg.moveTo(0, h * .92); tg.quadraticCurveTo(w * .3, h * .87, w * .6, h * .92); tg.quadraticCurveTo(w * .85, h * .95, w, h * .9); tg.lineTo(w, h); tg.lineTo(0, h); tg.fill();
   tg.lineCap = "round"; [.08, .13, .84, .9, .95].forEach((x, i) => { tg.strokeStyle = i % 2 ? "#3f8f5a" : "#5aa868"; tg.lineWidth = 9; tg.beginPath(); tg.moveTo(w * x, h * .95); const s = Math.sin(tank.t + i) * 12, hh = h * (.22 + i % 3 * .07); tg.quadraticCurveTo(w * x + s, h * .95 - hh / 2, w * x - s, h * .95 - hh); tg.stroke(); });
   if (Math.random() < dt * 2) tank.bub.push({ x: R(.1, .9) * w, y: h * .9, r: R(3, 8) }); tank.bub = tank.bub.filter(b => (b.y -= 40 * dt) > 0); tg.strokeStyle = "rgba(255,255,255,.7)"; tg.lineWidth = 2; tank.bub.forEach(b => { tg.beginPath(); tg.arc(b.x, b.y, b.r, 0, 7); tg.stroke(); });
   tank.fish.forEach(p => { p.dash = Math.max(0, p.dash - dt); p.x += p.dir * p.v * (p.dash ? 5 : 1) * dt; p.y += Math.sin(tank.t * .6 + p.ph) * 5 * dt; if (p.x < p.len * .4) p.dir = 1; if (p.x > w - p.len * .4) p.dir = -1; drawFish(tg, IMG[p.f.id], p.x, p.y, p.len, p.dir, tank.t * (p.dash ? 14 : 4) + p.ph, .045); });
-  if (!tank.fish.length) { tg.fillStyle = "#fff"; tg.font = "700 20px 'Hiragino Maru Gothic ProN', sans-serif"; tg.textAlign = "center"; tg.fillText("さかなを つると、ここで およぐよ", w / 2, h / 2); }
+  if (!tank.fish.length) { tg.fillStyle = "#fff"; tg.font = "700 20px 'Hiragino Maru Gothic ProN', sans-serif"; tg.textAlign = "center"; tg.fillText("つった さかなが、ここで およぐよ", w / 2, h / 2); }
 }
 tcv.addEventListener("pointerdown", e => { const r = tcv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; const p = [...tank.fish].reverse().find(p => Math.abs(p.x - x) < p.len / 2 + 10 && Math.abs(p.y - y) < p.len * .25 + 14); if (p) { p.dash = .8; Sound.play("drop"); say(p.f.kana); } });
 
 if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
-renderHome(); requestAnimationFrame(loop);
+P = PLACES.find(p => p.id === DB.place) || P; loadPlace(P.id); renderHome(); requestAnimationFrame(loop);
 </script>
 </body>
 </html>
