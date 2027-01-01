@@ -115,6 +115,7 @@
     <img src="img/chara-wave.webp" alt="" style="width:150px">
     <h1>もじ なぞり</h1>
     <p>なにを かく？</p>
+    <button data-who hidden></button>
   </div>
   <div class="modes">
     <button class="mode" data-mode="hira"><b>あ</b>ひらがな</button>
@@ -167,6 +168,7 @@
 </div>
 <div class="grass"></div>
 
+<script src="../family.js"></script>
 <script src="sound.js"></script>
 <script src="strokes.js"></script>
 <script>
@@ -219,11 +221,12 @@ function saySeq(parts) {
 }
 
 /* ---- 進み具合（この端末だけ） ---- */
-const KEY = "hiragana-nazori-v1";   // 名前は前のまま（ひらがなの★を消さないため）
+const FAM = window.Family, KEY = FAM ? FAM.key("moji") : "hiragana-nazori-v1";   // 公開版は子どもごと（family.js）。GAS版は端末に1つ
 let done = {};
 try { done = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
 const dkey = c => (mode === "hira" ? c : mode + ":" + c);
-function markDone(ch) { done[dkey(ch)] = 1; try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+function markDone(ch) { done[dkey(ch)] = 1; try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} if (FAM) FAM.touch(); }
+if (FAM) FAM.on("moji", s => { done = s; if ($("#s-list").classList.contains("on")) renderTable(); });
 
 /* ---- 一覧 ---- */
 function intro(c) { const w = D[c].word; if (mode === "kanji") return D[c].yomi; return mode === "num" ? w : (w === c ? c : `${c}。${w}の ${c}`); }

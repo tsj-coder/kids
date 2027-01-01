@@ -237,7 +237,8 @@
   <a class="apps-btn" id="to-apps" href="../" hidden>← アプリえらび</a>
   <img class="home-panda" src="img/chara-wave.webp" alt="">
   <h1>かずブロック</h1>
-  <p class="lead">だれが あそぶ？</p>
+  <p class="lead">どっちで あそぶ？</p>
+  <button data-who hidden style="margin:-14px 0 22px"></button>
   <button class="sound-btn" id="snd-home"></button>
   <div class="age-row">
     <button class="age-btn" data-age="3"><img src="img/ichigo.webp" alt="">3さい<small>かぞえる・くらべる・すうじ（10まで）</small></button>
@@ -287,6 +288,7 @@
 <div class="hanamaru" id="hanamaru"><img src="img/chara-cheer.webp" alt=""><b>せいかい！</b></div>
 <div class="grass"></div>
 
+<script src="../family.js"></script>
 <script src="sound.js"></script>
 <script>
 /* ===== 色（数ごと。本家とは別の配色） ===== */
@@ -1169,12 +1171,13 @@ Object.assign(GEN, {
 function lineEl(row) { return boxEl("wide", `<div class="line">${row.map(i => `<span>${imgOf(i, 60)}</span>`).join("")}</div><div class="maekara">← まえ　　　　　　　うしろ →</div>`); }
 
 /* ===== 進み具合（この端末に保存） ===== */
-const KEY = "kazublock-v1";
+const FAM = window.Family, KEY = FAM ? FAM.key("kazu") : "kazublock-v1";   // 公開版は子どもごと（family.js）。GAS版は端末に1つ
 let store = {};
 try { store = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { /* 保存できない環境では、その場かぎりで動かす */ }
 const saveStars = (age, i, s) => {
   const k = age + "-" + i; store[k] = Math.max(store[k] || 0, s);
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
+  if (FAM) FAM.touch();
 };
 const getStars = (age, i) => store[age + "-" + i] || 0;
 const levelCleared = (age, lv) => EPISODES[age].every((ep, i) => ep.lv !== lv || getStars(age, i) > 0);
@@ -1342,6 +1345,12 @@ function finish() {
 
 // 6さいのボタンの絵（ブロック3つ）
 $("#age6-icon").appendChild(Object.assign(blocks(3, { size: 18, colorOf: 3 }), { style: "margin:0 auto 8px;display:flex;height:56px;justify-content:flex-end" }));
+
+// だれが あそぶか決まっていれば、その子のおはなしから始める。ほかの端末の★が届いたら書きなおす
+if (FAM) {
+  if (FAM.who) { age = FAM.age; renderList(); show("s-list"); }
+  FAM.on("kazu", s => { store = s; if ($("#s-list").classList.contains("on")) renderList(); });
+}
 
 // iOSは最初のタップまで声の一覧が空なので、読み込みを促しておく
 if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
