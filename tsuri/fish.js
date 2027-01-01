@@ -17,6 +17,8 @@ window.PLACES = [
   { id: "kujira", name: "くじらの うみ", icon: "zatou", friend: true, boss: ["shironagasu", "zatou", "makkou", "shachi", "semi"], tank: ["#c5eaf7", "#3d8fc4"],
     look: [["bandou", "kamairuka", "shiroiruka", "ikkaku", "shachi"], ["minku", "zatou", "semi", "makkou"], ["gomafu", "ashika", "todo", "seiuchi", "jugon"]] },
 ];
+/* まぼろしの 生き物（6さい用だけの、ずかんと水そうの ページ。行き先には 出さない） */
+window.RAREPAGE = { id: "rare", name: "まぼろし", tank: ["#6a5acd", "#241a5e"] };
 window.FISH = [
   { at: "kawa", id: "funa",      name: "フナ",       kana: "ふな",       unit: 2,  n: [6, 12], rar: 1, pow: 0.8,  sp: 0.8, stam: 3, dive: .2, kuse: "ゆっくり およぐ", fact: "コイに にているけれど、フナには ひげが ないよ。" },
   { at: "kawa", id: "oikawa",    name: "オイカワ",   kana: "おいかわ",   unit: 2,  n: [4, 7],  rar: 1, pow: 0.7,  sp: 1.3, stam: 3, dive: 0,  kuse: "すばしっこい", fact: "なつに なると、オスの からだが あおや ピンクに かがやくよ。" },
@@ -98,4 +100,17 @@ window.FISH = [
   { at: "kujira", id: "semi", name: "セミクジラ", kana: "せみくじら", unit: 200, n: [7, 9], rar: 3, pow: 1.5, sp: .7, stam: 7, dive: .4, kuse: "ゆっくりで おもい", fact: "せなかに ひれが ない クジラ。かずが すくなくて、めったに あえないよ。" },
   { at: "kujira", id: "makkou", name: "マッコウクジラ", kana: "まっこうくじら", unit: 200, n: [6, 9], rar: 3, pow: 1.6, sp: .8, stam: 7, dive: .8, kuse: "ふかく もぐる", fact: "あたまが しかくい クジラ。とても ふかく もぐって イカを たべるよ。" },
   { at: "kujira", id: "shironagasu", name: "シロナガスクジラ", kana: "しろながすくじら", unit: 200, n: [12, 13], rar: 4, pow: 1.7, sp: .9, stam: 8, dive: .4, kuse: "ちきゅうで いちばん おおきい", fact: "ちきゅうで いちばん おおきな どうぶつ。25メートル プールと おなじくらい！" },
+  /* まぼろし（レア）。6さい用だけ。home: 出る場所。出る確率は index.html の RARE */
+  { at: "rare", home: "kawa", id: "r_koi", name: "レインボーゴイ", kana: "れいんぼーごい", unit: 10, n: [5, 9], rar: 5, pow: 1.45, sp: 1.2, stam: 6, dive: .3, kuse: "にじいろで ちからもち", fact: "うろこが にじの 7しょくに ひかるよ。あめあがりの かわに でると いわれているよ。" },
+  { at: "rare", home: "kawa", id: "r_namazu", name: "ゴールデンナマズ", kana: "ごーるでんなまず", unit: 10, n: [5, 9], rar: 5, pow: 1.55, sp: .8, stam: 7, dive: .7, kuse: "おもくて もぐる", fact: "ぜんしんが きんいろの ナマズ。ひげを ゆらすと、おたからの ばしょが わかるんだって。" },
+  { at: "rare", home: "umibe", id: "r_madai", name: "ゴールデンマダイ", kana: "ごーるでんまだい", unit: 10, n: [6, 10], rar: 5, pow: 1.55, sp: 1.3, stam: 7, dive: .4, kuse: "おうさまの ちから", fact: "せなかの ひれは おうさまの かんむり。うみべの さかなが みんな おじぎを するよ。" },
+  { at: "rare", home: "umibe", id: "r_fugu", name: "キャンディフグ", kana: "きゃんでぃふぐ", unit: 2, n: [8, 14], rar: 5, pow: 1.3, sp: 1.0, stam: 6, dive: .2, kuse: "ぷくぷく ふんばる", fact: "あまい においの する フグ。おこると わたあめみたいに ふくらむよ。" },
+  { at: "rare", home: "sango", id: "r_jewel", name: "ジュエルフィッシュ", kana: "じゅえるふぃっしゅ", unit: 2, n: [9, 14], rar: 5, pow: 1.4, sp: 1.5, stam: 6, dive: .1, kuse: "きらっと はやい", fact: "うろこが ぜんぶ ほうせき。さんごの なかで いちばん まぶしいよ。" },
+  { at: "rare", home: "sango", id: "r_manta", name: "オーロラマンタ", kana: "おーろらまんた", unit: 50, n: [5, 9], rar: 5, pow: 1.6, sp: 1.2, stam: 8, dive: .3, kuse: "おおきくて つよい", fact: "せなかに オーロラが ゆれているよ。よるの うみを そらのように とぶよ。" },
+  { at: "rare", home: "oki", id: "r_maguro", name: "ダイヤモンドマグロ", kana: "だいやもんどまぐろ", unit: 50, n: [3, 6], rar: 5, pow: 1.6, sp: 1.6, stam: 8, dive: .3, kuse: "かたくて はやい", fact: "からだが ダイヤモンドで できているよ。とても かたくて、ぴかぴか。" },
+  { at: "rare", home: "oki", id: "r_kajiki", name: "サンダーカジキ", kana: "さんだーかじき", unit: 50, n: [5, 9], rar: 5, pow: 1.6, sp: 1.7, stam: 8, dive: .1, kuse: "かみなりの はやさ", fact: "かみなりの ように はしる カジキ。とおった あとが ぴかっと ひかるよ。" },
+  { at: "rare", home: "shinkai", id: "r_ankou", name: "ギャラクシーアンコウ", kana: "ぎゃらくしーあんこう", unit: 10, n: [5, 9], rar: 5, pow: 1.5, sp: .8, stam: 7, dive: .7, kuse: "うちゅうの おもさ", fact: "からだの なかに うちゅうが あるよ。あたまの ほしで みちを てらすよ。" },
+  { at: "rare", home: "shinkai", id: "r_ika", name: "クリスタルイカ", kana: "くりすたるいか", unit: 50, n: [4, 8], rar: 5, pow: 1.55, sp: 1.2, stam: 7, dive: .4, kuse: "するりと にげる", fact: "すいしょうで できた イカ。すみの かわりに、きらきらの こなを はくよ。" },
+  { at: "rare", home: "kujira", id: "r_iruka", name: "レインボーイルカ", kana: "れいんぼーいるか", unit: 50, n: [5, 7], rar: 5, pow: 1.45, sp: 1.6, stam: 6, dive: .1, kuse: "すいすい とても はやい", fact: "ジャンプすると、うしろに にじが かかるよ。" },
+  { at: "rare", home: "kujira", id: "r_kujira", name: "ゴールデンクジラ", kana: "ごーるでんくじら", unit: 200, n: [7, 12], rar: 5, pow: 1.7, sp: .9, stam: 8, dive: .4, kuse: "まぼろしの おうさま", fact: "せなかから きんいろの しおを ふくよ。みた ひとは しあわせに なれるんだって。" },
 ];

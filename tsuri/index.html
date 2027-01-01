@@ -123,6 +123,11 @@
   .card.un { background: #e9efec; } .card.un .im { font-size: 44px; color: #9db1b0; font-weight: 800; }
   .card.seen img { filter: brightness(0) opacity(.4); }
   .card.rare { border-color: var(--sun); }
+  .card.myth { border: 3px solid transparent; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(120deg, #ff9fb0, #ffd86b, #8fe3ff, #c9a0ff) border-box; } .card.myth.un { background: linear-gradient(#ece8f6, #ece8f6) padding-box, linear-gradient(120deg, #ff9fb0, #ffd86b, #8fe3ff, #c9a0ff) border-box; }
+  .tabs button.rr { grid-column: 1 / -1; min-height: 44px; } .tabs button.rr small { display: inline; margin-left: 8px; }
+  @media (min-width: 620px) { .tabs.seven { grid-template-columns: repeat(7, 1fr); } .tabs.seven button { font-size: 13px; } .tabs button.rr { grid-column: auto; } .tabs button.rr small { display: block; margin: 0; } }
+  #s-got.rare { background: linear-gradient(135deg, #ffe0ea, #fff4c9 30%, #d9f6ff 60%, #ecdcff); } #s-got.rare .measure img { animation: glow 1.8s ease-in-out infinite; }
+  @keyframes glow { 50% { filter: brightness(1.13) drop-shadow(0 0 14px #ffe27a); } } @media (prefers-reduced-motion: reduce) { #s-got.rare .measure img { animation: none; } }
   .count { font-weight: 800; }
   #detail { position: fixed; inset: 0; z-index: 9; background: rgba(11,68,80,.6); display: none; align-items: center; justify-content: center; padding: 16px; }
   #detail.on { display: flex; }
@@ -188,11 +193,14 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const FISH = window.FISH, byId = id => FISH.find(f => f.id === id);
 const BLUE = 2;                       // unit がこれなら小さいブロック（青）
+const RARE = { good: .12, normal: .06 };      // まぼろしが まざる確率（1回の つりごと。えさの問題に 1回で正解すると good）
+const PAGES = () => young() ? PLACES : [...PLACES, window.RAREPAGE], allKinds = () => young() ? FISH.filter(f => f.at !== "rare").length : FISH.length;
+const home = f => f.home || f.at;
 const PLACES = window.PLACES; let P = PLACES[0];          // いまの 場所
 const inPlace = id => FISH.filter(f => f.at === id), gotIn = id => inPlace(id).filter(f => me().got[f.id]).length;
 const cubeCls = u => ({ 10: "red", 50: "yel", 200: "grn" })[u] || "";
 const meters = cm => cm < 100 ? `${cm}センチ` : `${Math.floor(cm / 100)}メートル${cm % 100 ? `${cm % 100}センチ` : ""}`;
-const unitWord = f => P.friend || f.at === "kujira" ? "とう" : "ひき";
+const unitWord = f => home(f) === "kujira" ? "とう" : "ひき";
 
 /* ---- 記録（この端末の中だけ。3さいと6さいで分ける） ---- */
 const KEY = "kids-tsuri-v1";
@@ -241,8 +249,8 @@ const BGS = {}; let BG = null;
 const asp = f => { const im = IMG[f.id]; return im ? im.height / im.width : .4; };
 const slim = f => Math.min(1, .8 / asp(f));            // たてに長い生き物は、そのぶん はばを せまく
 function loadPlace(id) {
-  const ids = inPlace(id).map(f => f.id); Object.keys(wait).forEach(k => { if (!ids.includes(k)) { delete wait[k]; delete IMG[k]; delete SHADOW[k]; } });
-  if (!BGS[id]) { BGS[id] = new Image(); BGS[id].src = `img/bg-${id}.webp`; } BG = BGS[id];
+  const ids = FISH.filter(f => f.at === id || (f.home === id && !young())).map(f => f.id); Object.keys(wait).forEach(k => { if (!ids.includes(k)) { delete wait[k]; delete IMG[k]; delete SHADOW[k]; } });
+  if (id !== "rare" && !BGS[id]) { BGS[id] = new Image(); BGS[id].src = `img/bg-${id}.webp`; } if (BGS[id]) BG = BGS[id];
   const bg = BG; return Promise.race([Promise.all([...ids.map(load), new Promise(ok => { if (bg.complete) ok(); else bg.onload = bg.onerror = ok; })]), new Promise(ok => setTimeout(ok, 9000))]);
 }
 
@@ -275,7 +283,7 @@ $$(".home").forEach(b => b.onclick = () => { Sound.play("tap"); hush(); show("s-
 if (/\/kids\//.test(location.pathname)) $("#toapps").hidden = false;
 function renderHome() {
   $$(".ages button").forEach(b => b.classList.toggle("on", +b.dataset.age === DB.age));
-  $("#to-zukan").textContent = `ずかん ${kinds()} / ${FISH.length}`;
+  $("#to-zukan").textContent = `ずかん ${kinds()} / ${allKinds()}`;
 }
 $$(".ages button").forEach(b => b.onclick = () => { DB.age = +b.dataset.age; save(); Sound.play("tap"); say(b.textContent); renderHome(); });
 $("#go").onclick = () => { Sound.play("tap"); renderPlaces(); show("s-place"); say("どこへ いく？"); };
@@ -292,7 +300,7 @@ function goPlace(p) {
 }
 /* ずかんと 水そうの、場所の きりかえ */
 let tab = "kawa";
-function tabs(el, pick) { el.innerHTML = ""; PLACES.forEach(p => { const b = document.createElement("button"); b.className = p.id === tab ? "on" : ""; b.innerHTML = `${p.name}<small>${gotIn(p.id)} / ${inPlace(p.id).length}</small>`; b.onclick = () => { tab = p.id; Sound.play("tap"); pick(); }; el.append(b); }); }
+function tabs(el, pick) { el.innerHTML = ""; el.classList.toggle("seven", !young()); PAGES().forEach(p => { const b = document.createElement("button"); b.className = (p.id === tab ? "on" : "") + (p.id === "rare" ? " rr" : ""); b.innerHTML = `${p.name}<small>${gotIn(p.id)} / ${inPlace(p.id).length}</small>`; b.onclick = () => { tab = p.id; Sound.play("tap"); pick(); }; el.append(b); }); }
 $("#to-zukan").onclick = () => { Sound.play("tap"); tab = P.id; renderZukan(); show("s-zukan"); };
 $("#to-tank").onclick = () => { Sound.play("tap"); tab = P.id; show("s-tank"); };
 $("#odai").onclick = () => K.ask();
@@ -327,8 +335,12 @@ function chooseSpecies(good) {
   for (let i = 0; i < w.length; i++) { r -= w[i]; if (r < 0) return list[i]; }
   return list[0];
 }
-function newFish(good) {
-  const f = chooseSpecies(good), n = RI(f.n[0], f.n[1]);
+function rareFish(good) {       // まぼろしが まざるか。まだ つっていない方が 出やすい
+  if (Math.random() >= (good ? RARE.good : RARE.normal)) return null;
+  const c = FISH.filter(f => f.home === P.id), fresh = c.filter(f => !me().got[f.id]); return pick(fresh.length && Math.random() < .75 ? fresh : c);
+}
+function newFish(good, sp) {
+  const f = sp || chooseSpecies(good), n = RI(f.n[0], f.n[1]);
   return { f, n, cm: n * f.unit, x: R(.15, .85) * W, y: lerp(farY(), nearY(), R(.05, .8)), dir: pick([-1, 1]), v: R(14, 30) * f.sp, ph: R(0, 6), in: 0 };
 }
 function cue(text, hot) { const c = $("#cue"), t = c.firstElementChild; if (t.textContent !== text) t.textContent = text; c.classList.toggle("hot", !!hot); }
@@ -341,9 +353,10 @@ function startTrip() {
   Object.assign(G, { phase: "quiz", good: false, hold: false, lean: 0, ripples: [], drops: [], aim: null, cur: null, pool: [newFish(false), newFish(false)] });
   baitQuiz(first => {
     G.good = first;
-    G.pool.push(newFish(first), newFish(first));
-    const who = P.friend ? "みんな" : "さかな"; say((first ? "ぴかぴかの えさが できたよ。" : "") + `${who}が よってきたよ`);
-    toAim();
+    const rare = rareFish(first); G.pool.push(newFish(first), newFish(first, rare));
+    const who = P.friend ? "みんな" : "さかな"; toAim();
+    if (rare) { Sound.play("clear"); cue("きらきら ひかる かげが いる…！", true); say("あれ？ きらきら ひかる かげが いるよ！"); }
+    else say((first ? "ぴかぴかの えさが できたよ。" : "") + `${who}が よってきたよ`);
   });
 }
 function toAim() {
@@ -423,7 +436,7 @@ function splash(x, y, n = 10) { for (let i = 0; i < n; i++) G.drops.push({ x, y,
 function dropHook() {
   const [x, y] = G.aim; G.hook = { x, y, dip: 0 }; G.aim = null; G.phase = "wait";
   Sound.play("drop"); ripple(x, y, 60);
-  let best = null, bd = 1e9; G.pool.forEach(p => { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = p; } });
+  let best = null, bd = 1e9; G.pool.forEach(p => { const d = Math.hypot(p.x - x, p.y - y) * (p.f.rar === 5 ? .5 : 1); if (d < bd) { bd = d; best = p; } });
   G.cur = best; G.bite = "come"; G.bt = 0; G.feints = RI(1, 3);
   cue("うきが しずむまで まってね…");
 }
@@ -564,7 +577,7 @@ function draw() {
   if (G.phase === "kids") return K.draw();
   drawWater();
   // かげ
-  G.pool.forEach(p => { const k = lerp(1, .72, (nearY() - p.y) / (nearY() - farY())); drawFish(g, SHADOW[p.f.id], p.x, p.y, lenPx(p.f, p.cm) * k, p.dir, G.t * 5 * p.f.sp + p.ph, .05, .42 * p.in); });
+  G.pool.forEach(p => { const k = lerp(1, .72, (nearY() - p.y) / (nearY() - farY())); drawFish(g, SHADOW[p.f.id], p.x, p.y, lenPx(p.f, p.cm) * k, p.dir, G.t * 5 * p.f.sp + p.ph, .05, .42 * p.in); if (p.f.rar === 5) sparkle(p.x, p.y, lenPx(p.f, p.cm) * k, p.in); });
   // さおの先
   const F = G.F, fighting = G.phase === "fight" || G.phase === "net" || G.phase === "caught";
   const bend = fighting ? F.ten : 0, lean = fighting ? G.lean : G.aim ? clamp((G.aim[0] - W / 2) / (W * .5), -1, 1) : G.hook && G.phase === "wait" ? clamp((G.hook.x - W / 2) / (W * .5), -1, 1) : 0;
@@ -578,6 +591,7 @@ function draw() {
     const vis = clamp((near - .25) * 1.5, 0, 1);
     drawFish(g, SHADOW[F.p.f.id], F.x + shake, F.y + 6, len, F.dir, ph, wild ? .09 : .05, .5 * (1 - vis * .7), rot);
     if (vis > 0) drawFish(g, IMG[F.p.f.id], F.x + shake, F.y - lift, len, F.dir, ph, wild ? .09 : .05, vis, rot);
+    if (F.p.f.rar === 5) sparkle(F.x, F.y - lift, len, 1);
     mx = F.x + shake + F.dir * len * .47 * Math.cos(rot); my = F.y - lift + F.dir * len * .47 * Math.sin(rot);
     if (F.run !== null && Math.random() < .3) splash(F.x + R(-20, 20), F.y, 1);
     if (F.run && G.phase === "fight") {       // にげる向きの しるし
@@ -613,6 +627,11 @@ function draw() {
   }
   drawDrops();
 }
+/* まぼろしの まわりの きらきら（4つの角の星） */
+function sparkle(x, y, len, a) {
+  g.save(); for (let i = 0; i < 9; i++) { const k = (G.t * .7 + i * .37) % 1, an = i * 2.4 + Math.floor(G.t * .7 + i * .37) * 1.7, r = len * (.2 + .32 * ((i * 7 % 9) / 9)), sz = Math.sin(k * Math.PI) * clamp(len * .07, 7, 16), cx = x + Math.cos(an) * r, cy = y + Math.sin(an) * r * .5;
+    g.globalAlpha = a; g.fillStyle = ["#fff6b0", "#ffffff", "#ffc7ef", "#bff3ff"][i % 4]; g.beginPath(); for (let j = 0; j < 8; j++) { const q = j * Math.PI / 4, d = j % 2 ? sz * .28 : sz; g.lineTo(cx + Math.cos(q) * d, cy + Math.sin(q) * d); } g.fill(); } g.restore();
+}
 /* あみ（くじらの うみでは、赤と白の うきわ） */
 function netMesh(x, y, r) {
   if (P.friend) return; g.save(); g.beginPath(); g.ellipse(x, y, r, r * .5, 0, 0, 7); g.clip(); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 1.5; g.beginPath();
@@ -636,12 +655,12 @@ const narrow = f => asp(f) > .62 && asp(f) <= 1.5 ? ` style="width:min(100%, ${M
 function gotButtons() {
   $("#again").onclick = () => { Sound.play("start"); hush(); startTrip(); }; $("#gz").onclick = () => { Sound.play("tap"); hush(); tab = P.id; renderZukan(); show("s-zukan"); }; $("#gp").onclick = () => { Sound.play("tap"); hush(); renderPlaces(); show("s-place"); };
 }
-function praise(live) {       // その場所を ぜんぶ あつめたとき
-  if (gotIn(P.id) === inPlace(P.id).length) setTimeout(() => live() && say(kinds() === FISH.length ? "すごい！ ずかんが ぜんぶ うまったよ！" : `すごい！ ${P.name}は、ぜんぶ みつけたよ！`), 7000);
+function praise(live, f) {       // その場所を ぜんぶ あつめたとき
+  if (!f ? gotIn(P.id) === inPlace(P.id).length : gotIn(f.at) === inPlace(f.at).length) setTimeout(() => live() && say(kinds() === allKinds() ? "すごい！ ずかんが ぜんぶ うまったよ！" : `すごい！ ${f && f.at === "rare" ? "まぼろし" : P.name}は、ぜんぶ みつけたよ！`), 7000);
 }
 function gotFish(p) {
-  const f = p.f, old = me().got[f.id]; show("s-got"); $("#s-got").scrollTop = 0; const seq = ++gotSeq, live = () => seq === gotSeq && $("#s-got").classList.contains("on");
-  const box = $("#got"); box.innerHTML = `<h2>${old ? label(f) + (P.friend ? "に あえた！" : "が つれた！") : P.friend ? "はじめて あえた！" : "はじめて つれた！"}</h2><div class="measure ${asp(f) > 1.5 ? "tall" : ""}"${narrow(f)}><img src="img/${f.id}.webp" alt=""><div class="bl ${cubeCls(f.unit)}" style="grid-template-${asp(f) > 1.5 ? "rows" : "columns"}:repeat(${p.n},1fr)">${"<i class=off></i>".repeat(p.n)}</div></div><div id="gq"></div>`;
+  const f = p.f, old = me().got[f.id]; show("s-got"); $("#s-got").scrollTop = 0; $("#s-got").classList.toggle("rare", f.rar === 5); const seq = ++gotSeq, live = () => seq === gotSeq && $("#s-got").classList.contains("on");
+  const box = $("#got"); box.innerHTML = `<h2>${f.rar === 5 ? "まぼろしの " + label(f) + "！" : old ? label(f) + (P.friend ? "に あえた！" : "が つれた！") : P.friend ? "はじめて あえた！" : "はじめて つれた！"}</h2><div class="measure ${asp(f) > 1.5 ? "tall" : ""}"${narrow(f)}><img src="img/${f.id}.webp" alt=""><div class="bl ${cubeCls(f.unit)}" style="grid-template-${asp(f) > 1.5 ? "rows" : "columns"}:repeat(${p.n},1fr)">${"<i class=off></i>".repeat(p.n)}</div></div><div id="gq"></div>`;
   const gq = $("#gq"), cells = $$("#got .bl i"), rec = old ? old.max : 0;
   // 記録は先に残す（途中でとじても、つった魚は消えない）
   me().got[f.id] = { n: (old ? old.n : 0) + 1, max: Math.max(rec, p.n) }; save();
@@ -669,7 +688,7 @@ function gotFish(p) {
     $(".fact").textContent = f.fact; if (isNew || best) Sound.play("clear");
     say((isNew ? "ずかんに とうろく。" : best ? "さいこう きろく。" : "") + f.fact);
     gotButtons();
-    if (isNew) praise(live);
+    if (isNew) praise(live, f);
   }
   light(p.n, false);
   const diff = Math.abs(p.n - rec);
@@ -682,16 +701,16 @@ function gotFish(p) {
 /* ==== 図鑑 ==== */
 const cube = f => `<span class="cube ${cubeCls(f.unit)}"></span>`;
 function renderZukan() {
-  $("#zcount").textContent = `${kinds()} / ${FISH.length}`; const z = $("#zgrid"); z.innerHTML = ""; z.scrollTop = 0; tabs($("#ztabs"), renderZukan);
+  $("#zcount").textContent = `${kinds()} / ${allKinds()}`; const z = $("#zgrid"); z.innerHTML = ""; z.scrollTop = 0; tabs($("#ztabs"), renderZukan);
   inPlace(tab).forEach(f => {
-    const got = me().got[f.id], seen = me().seen[f.id], b = document.createElement("button"); b.className = "card" + (got ? "" : seen ? " seen" : " un") + (f.rar >= 3 ? " rare" : "");
-    b.innerHTML = got ? `<span class="im"><img src="img/${f.id}.webp" alt=""></span><b>${label(f)}</b><small>${young() ? "" : `${cube(f)}${got.max}こぶん・`}${got.n}${unitWord(f)}</small>` : seen ? `<span class="im"><img src="img/${f.id}.webp" alt=""></span><b>？？？</b><small>${f.kuse}</small>` : `<span class="im">？</span><b>？？？</b><small>${f.rar === 4 ? "ここの ぬし" : f.rar === 3 ? "めったに いない" : "まだ あってない"}</small>`;
+    const got = me().got[f.id], seen = me().seen[f.id], b = document.createElement("button"); b.className = "card" + (got ? "" : seen ? " seen" : " un") + (f.rar === 5 ? " myth" : f.rar >= 3 ? " rare" : "");
+    b.innerHTML = got ? `<span class="im"><img src="img/${f.id}.webp" alt=""></span><b${label(f).length > 8 ? ' style="font-size:14px"' : ""}>${label(f)}</b><small>${young() ? "" : `${cube(f)}${got.max}こぶん・`}${got.n}${unitWord(f)}</small>` : seen ? `<span class="im"><img src="img/${f.id}.webp" alt=""></span><b>？？？</b><small>${f.kuse}</small>` : `<span class="im">？</span><b>？？？</b><small>${f.rar === 5 ? PLACES.find(p => p.id === f.home).name : f.rar === 4 ? "ここの ぬし" : f.rar === 3 ? "めったに いない" : "まだ あってない"}</small>`;
     b.onclick = () => { Sound.play("tap"); if (got) detail(f, got); else say(seen ? "にげられちゃった。つぎは がんばろう" : "まだ あっていないよ"); }; z.append(b);
   });
 }
 function detail(f, got) {
   const d = $("#detail"); d.classList.add("on"); const cm = got.max * f.unit;
-  d.firstElementChild.innerHTML = `<img src="img/${f.id}.webp" alt=""><h2>${label(f)}</h2><p style="margin:4px 0">${young() ? `${got.n}${unitWord(f)} ${f.at === "kujira" ? "あったよ" : "つったよ"}` : `いちばん おおきいのは <b>${cube(f)}${got.max}こぶん</b><span style="white-space:nowrap">（${meters(cm)}）</span>・${got.n}${unitWord(f)}`}</p><div class="fact">${f.fact}${young() ? "" : `<br>くせ：${f.kuse}`}</div><button class="big">とじる</button>`;
+  d.firstElementChild.innerHTML = `<img src="img/${f.id}.webp" alt=""><h2>${label(f)}</h2><p style="margin:4px 0">${young() ? `${got.n}${unitWord(f)} ${f.at === "kujira" ? "あったよ" : "つったよ"}` : `いちばん おおきいのは <b>${cube(f)}${got.max}こぶん</b><span style="white-space:nowrap">（${meters(cm)}）</span>・${got.n}${unitWord(f)}`}</p><div class="fact">${f.fact}${young() ? "" : `<br>くせ：${f.kuse}${f.rar === 5 ? "<br>（ほんとうには いない、まぼろしの いきものだよ）" : ""}`}</div><button class="big">とじる</button>`;
   d.querySelector("button").onclick = () => { Sound.play("tap"); hush(); d.classList.remove("on"); }; say(`${f.kana}。${f.fact}`);
 }
 $("#detail").addEventListener("click", e => { if (e.target.id === "detail") { hush(); e.target.classList.remove("on"); } });
@@ -708,7 +727,7 @@ function fillTank() {
   if (!ids.length) say("つった さかなが、ここで およぐよ"); drawTank(0);
 }
 function drawTank(dt) {
-  const { w, h } = tank; tank.t += dt; const q = tg.createLinearGradient(0, 0, 0, h); const col = PLACES.find(p => p.id === tab).tank; q.addColorStop(0, col[0]); q.addColorStop(1, col[1]); tg.fillStyle = q; tg.fillRect(0, 0, w, h);
+  const { w, h } = tank; tank.t += dt; const q = tg.createLinearGradient(0, 0, 0, h); const col = PAGES().find(p => p.id === tab).tank; q.addColorStop(0, col[0]); q.addColorStop(1, col[1]); tg.fillStyle = q; tg.fillRect(0, 0, w, h);
   tg.fillStyle = "#e2cf9f"; tg.beginPath(); tg.moveTo(0, h * .92); tg.quadraticCurveTo(w * .3, h * .87, w * .6, h * .92); tg.quadraticCurveTo(w * .85, h * .95, w, h * .9); tg.lineTo(w, h); tg.lineTo(0, h); tg.fill();
   tg.lineCap = "round"; [.08, .13, .84, .9, .95].forEach((x, i) => { tg.strokeStyle = i % 2 ? "#3f8f5a" : "#5aa868"; tg.lineWidth = 9; tg.beginPath(); tg.moveTo(w * x, h * .95); const s = Math.sin(tank.t + i) * 12, hh = h * (.22 + i % 3 * .07); tg.quadraticCurveTo(w * x + s, h * .95 - hh / 2, w * x - s, h * .95 - hh); tg.stroke(); });
   if (Math.random() < dt * 2) tank.bub.push({ x: R(.1, .9) * w, y: h * .9, r: R(3, 8) }); tank.bub = tank.bub.filter(b => (b.y -= 40 * dt) > 0); tg.strokeStyle = "rgba(255,255,255,.7)"; tg.lineWidth = 2; tank.bub.forEach(b => { tg.beginPath(); tg.arc(b.x, b.y, b.r, 0, 7); tg.stroke(); });
