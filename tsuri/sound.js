@@ -23,7 +23,7 @@
       bgmGain = ctx.createGain(); bgmGain.gain.value = BGM_VOL; bgmGain.connect(master);
       sfxGain = ctx.createGain(); sfxGain.gain.value = SFX_VOL; sfxGain.connect(master);
     }
-    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    if (ctx.state !== "running") ctx.resume().catch(() => {});
     return true;
   }
 
@@ -63,7 +63,7 @@
     }
   }
   function startBgm() {
-    if (!ensure() || timer) return;
+    if (!ensure() || timer || bat) return;
     nextT = ctx.currentTime + 0.1;
     timer = setInterval(schedule, 120);
   }
@@ -82,12 +82,12 @@
     },
   };
   // つり用：水しぶきの音（雑音をしぼって作る）
-  function noise(t, dur, freq, vol) {
-    const n = Math.floor(ctx.sampleRate * dur), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+  const NOISE = {};
+  function noise(t, dur, freq, vol, dest) {
+    const buf = NOISE[dur] = NOISE[dur] || (() => { const n = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2); return b; })();      // 同じ長さの雑音は 1回だけ作る
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
     s.buffer = buf; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = 0.7; g.gain.value = vol;
-    s.connect(f); f.connect(g); g.connect(sfxGain); s.start(t);
+    s.connect(f); f.connect(g); g.connect(dest || sfxGain); s.start(t);
   }
   Object.assign(SFX, {
     drop:   t => { noise(t, 0.35, 900, 0.7); note(sfxGain, 72, t, 0.15, "sine", 0.4); },
@@ -96,6 +96,10 @@
     bite:   t => { note(sfxGain, 88, t, 0.12, "square", 0.25); note(sfxGain, 93, t + 0.1, 0.25, "square", 0.25); noise(t, 0.4, 700, 0.8); },
     reel:   t => note(sfxGain, 96, t, 0.03, "square", 0.08),
     warn:   t => note(sfxGain, 67, t, 0.1, "square", 0.15),
+    hit:    t => { note(sfxGain, 91, t, 0.16, "triangle", 0.8); note(sfxGain, 96, t, 0.22, "sine", 0.5); },
+    good:   t => note(sfxGain, 84, t, 0.14, "triangle", 0.6),
+    miss:   t => note(sfxGain, 50, t, 0.16, "sine", 0.6),
+    gauge:  t => note(sfxGain, 74, t, 0.05, "square", 0.1),
     snap:   t => { noise(t, 0.12, 3000, 1); note(sfxGain, 55, t + 0.08, 0.4, "sine", 0.6); },
   });
   function play(name) {
@@ -103,9 +107,49 @@
     SFX[name](ctx.currentTime + 0.01);
   }
 
+  /* ---- バトルの曲（拍に合わせて作る）と、拍の時計 ----
+     battle({ bpm, lead, beats, notes:[{b,d}] }) … lead 拍の「とん・とん」のあと、beats 拍ぶん鳴らす。notes の所でメロディが鳴る。
+     返り値の time() は、いま曲の何秒めか（lead の先頭が 0）。音の遅れを引いた、耳に聞こえている時刻。音が出せない端末では ふつうの時計で進む */
+  let bat = null, batGain = null;
+  const CH = [[48, 4], [45, 3], [41, 4], [43, 4]];      // ド・ラ・ファ・ソ（2つめは 明るい／暗いの ちがい）
+  function battle(o) {
+    const ok = ensure(); clearInterval(timer); timer = 0; if (bat) battleEnd();
+    const spb = 60 / o.bpm, p0 = performance.now(), a0 = ok ? ctx.currentTime + 0.2 : 0, total = o.lead + o.beats; let off = 0, ct = -1, i = 0;
+    if (ok) {
+      bgmGain.gain.cancelScheduledValues(ctx.currentTime); bgmGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+      batGain = ctx.createGain(); batGain.gain.value = 0.16; batGain.connect(master);
+    }
+    const out = batGain, notes = o.notes.slice(), put = () => {
+      while (ok && i < total * 2 && a0 + i * spb / 2 < ctx.currentTime + 0.5) {
+        const t = a0 + i * spb / 2, b = i / 2 - o.lead, half = i % 2; i++;
+        if (b < 0) { if (!half) note(out, b === -1 ? 88 : 81, t, 0.12, "square", 0.3); continue; }
+        const [root] = CH[Math.floor(b / 4) % 4], q = b % 4;
+        if (!half) { note(out, 36, t, 0.16, "sine", 1); note(out, root, t, spb * 0.9, "triangle", 0.7); if (q % 2) noise(t, 0.14, 1900, 0.5, out); }
+        else { noise(t, 0.05, 7000, 0.35, out); note(out, root + 12, t, spb * 0.3, "triangle", 0.3); }
+      }
+      while (ok && notes.length && a0 + (notes[0].b + o.lead) * spb < ctx.currentTime + 0.5) {
+        const n = notes.shift(), [root, third] = CH[Math.floor(n.b / 4) % 4]; note(out, root + 24 + [0, third, 7, 12][n.d], a0 + (n.b + o.lead) * spb, 0.5, "triangle", 0.55);
+      }
+    };
+    put(); const id = setInterval(put, 60);
+    return bat = { id, time() {
+      const now = (performance.now() - p0) / 1000;
+      if (ok && ctx.state === "running") {
+        if (ctx.currentTime !== ct) { ct = ctx.currentTime; const d = ct - a0 - Math.min(0.35, ctx.outputLatency || ctx.baseLatency || 0) - (now - 0.2 + off); off += Math.abs(d) > 0.08 ? d : d * 0.05; }
+        
+      }
+      return now - 0.2 + off;
+    } };
+  }
+  function battleEnd() {
+    if (!bat) return; clearInterval(bat.id); bat = null;
+    if (ctx) { const g = batGain, t = ctx.currentTime; if (g) { g.gain.setTargetAtTime(0, t, 0.08); setTimeout(() => g.disconnect(), 900); } batGain = null; bgmGain.gain.cancelScheduledValues(t); bgmGain.gain.setTargetAtTime(BGM_VOL, t + 0.5, 0.3); }
+    if (on) startBgm();
+  }
+
   // 読み上げのあいだBGMを小さくする
   function duck(ms) {
-    if (!ctx) return;
+    if (!ctx || bat) return;
     const t = ctx.currentTime;
     bgmGain.gain.cancelScheduledValues(t);
     bgmGain.gain.setTargetAtTime(BGM_VOL * 0.3, t, 0.05);
@@ -129,11 +173,11 @@
   document.addEventListener("pointerdown", kick, { capture: true });
   document.addEventListener("visibilitychange", () => {
     if (!ctx) return;
-    if (document.hidden) { stopBgm(); ctx.suspend().catch(() => {}); }
+    if (document.hidden) { battleEnd(); stopBgm(); ctx.suspend().catch(() => {}); }
     else if (on) { ctx.resume().catch(() => {}); startBgm(); }
   });
 
-  window.Sound = { play, duck, attach, get on() { return on; } };
+  window.Sound = { play, duck, attach, battle, battleEnd, get on() { return on; } };
 
   /* ---- 振動 ----
      Android など navigator.vibrate がある端末はそれを使う。

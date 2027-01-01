@@ -45,14 +45,24 @@
 
   /* つりの画面 */
   #s-fish { background: #4aa3ad; touch-action: none; }
+  #bgc { position: absolute; inset: 0; width: 100%; height: 100%; }
   #cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
   #s-fish .bar { position: relative; z-index: 3; pointer-events: none; }
   #s-fish .bar > * { pointer-events: auto; }
-  #hud { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); top: calc(66px + env(safe-area-inset-top)); width: min(420px, calc(100% - 40px)); display: none; pointer-events: none; }
+  #hud { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); top: calc(62px + env(safe-area-inset-top)); width: min(520px, calc(100% - 32px)); display: none; pointer-events: none; }
   #hud.on { display: block; }
-  #hud .lab { font-size: 14px; font-weight: 700; color: #fff; text-shadow: 0 1px 4px #0b4450; display: flex; justify-content: space-between; }
-  #hud .tens { height: 20px; border-radius: 10px; background: rgba(11,68,80,.55); overflow: hidden; border: 3px solid #fff; }
-  #hud .tens i { display: block; height: 100%; width: 0; background: #62c46a; }
+  #hud .lab { font-size: 16px; font-weight: 800; color: #fff; text-shadow: 0 1px 4px #0b4450, 0 0 2px #0b4450; display: flex; justify-content: space-between; white-space: nowrap; }
+  #hud .tens { position: relative; height: 20px; border-radius: 10px; background: rgba(11,68,80,.55); overflow: hidden; border: 3px solid #fff; }
+  #hud .tens i { display: block; height: 100%; width: 100%; background: #62c46a; transform: scaleX(0); transform-origin: left; transition: transform .2s; }
+  #hud .goal { position: absolute; top: -3px; bottom: -3px; width: 5px; margin-left: -2px; background: #e4573d; }
+  /* 6さい：なげるボタンと、リズムのボタン */
+  #cast { position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); width: min(400px, calc(100% - 32px)); min-height: 84px; border-radius: 42px; background: var(--sun); box-shadow: 0 6px 0 #d99a13; font-size: clamp(20px, 5.6vw, 27px); touch-action: none; } #cast.on { transform: translate(-50%, 5px); box-shadow: none; background: #ffe27a; }
+  #pads { position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); width: min(620px, calc(100% - 20px)); display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; touch-action: none; }
+  .pad { --c: #4f8fe0; height: clamp(84px, 13vh, 140px); border-radius: 24px; background: var(--c); border: 4px solid #fff; box-shadow: 0 6px 0 rgba(11,68,80,.45); padding: 0; display: flex; align-items: center; justify-content: center; touch-action: none; }
+  .pad svg { width: 62%; height: 72%; fill: #fff; pointer-events: none; } .pad.on { transform: translateY(5px); box-shadow: none; filter: brightness(1.25); } .pad.nx { border-color: #ffe27a; box-shadow: 0 0 0 7px rgba(255,226,122,.85); }
+  .sc { display: flex; justify-content: center; gap: 6px; margin: 4px 0 14px; } .sc span { flex: 1; max-width: 104px; min-width: 0; background: #e6f4f3; border-radius: 14px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; white-space: nowrap; } .sc small { font-size: 13px; font-weight: 700; } .sc b { font-size: 25px; line-height: 1.15; } .sc i { font-style: normal; font-size: 12px; color: #56757a; } .sc .sum { background: #fff3c9; }
+  .rk { display: inline-flex; width: 46px; height: 46px; border-radius: 50%; align-items: center; justify-content: center; font-size: 27px; font-weight: 900; color: #fff; background: #3fa564; margin-left: 10px; vertical-align: middle; } .rk.A { background: #4f8fe0; } .rk.S { background: linear-gradient(135deg, #ffb52e, #e4573d); }
+  .card .s { position: absolute; top: 6px; right: 8px; width: 28px; height: 28px; font-size: 17px; margin: 0; } .card { position: relative; }
   #cue { position: absolute; z-index: 2; left: 0; right: 0; top: calc(118px + env(safe-area-inset-top)); text-align: center; font-weight: 800; font-size: clamp(17px, 5vw, 28px); color: #fff; pointer-events: none; white-space: nowrap; }
   #cue span { display: inline-block; background: rgba(11,68,80,.82); border-radius: 99px; padding: 6px 18px; } #cue span:empty { display: none; }
   #cue.hot { color: #ffe27a; }
@@ -135,7 +145,7 @@
   #detail img { max-width: 100%; max-height: 210px; }
   #detail h2 { margin: 4px 0 0; font-size: 30px; }
   #tcv { flex: 1; width: 100%; min-height: 0; display: block; }
-  @media (max-height: 480px) { .measure { width: 230px; } .measure .bl i { font-size: 11px; border-width: 1px; } #got { padding: 6px 16px 14px; } #got h2 { font-size: 22px; } #got .q { margin-bottom: 6px; font-size: 18px; } .homebox .fishes { display: none; } .homebox { padding: 10px 18px 14px; } .homebox h1 { font-size: 24px; } .menu { gap: 10px; } #s-home .bar { position: absolute; } #cue { top: 100px; } #hud { top: 54px; } .big { min-height: 48px; padding: 8px 20px; } .ch { min-height: 60px; } }
+  @media (max-height: 480px) { .measure { width: 230px; } .measure .bl i { font-size: 11px; border-width: 1px; } #got { padding: 6px 16px 14px; } #got h2 { font-size: 22px; } #got .q { margin-bottom: 6px; font-size: 18px; } .homebox .fishes { display: none; } .homebox { padding: 10px 18px 14px; } .homebox h1 { font-size: 24px; } .menu { gap: 10px; } #s-home .bar { position: absolute; } #cue { top: 74px; } #hud { top: 8px; width: min(400px, calc(100% - 260px)); } #cast { min-height: 58px; } .pad { height: 66px; } .big { min-height: 48px; padding: 8px 20px; } .ch { min-height: 60px; } }
 </style>
 </head>
 <body>
@@ -160,11 +170,13 @@
 </div>
 
 <div class="screen" id="s-fish">
-  <canvas id="cv"></canvas>
+  <canvas id="bgc"></canvas><canvas id="cv"></canvas>
   <div class="bar"><button class="ico" id="fish-back">← やめる</button><button class="ico snd"></button></div>
-  <div id="hud"><div class="lab"><span>いと</span><span>きれそう！</span></div><div class="tens"><i></i></div></div>
+  <div id="hud"><div class="lab"><span class="pt"></span><span class="ok"></span></div><div class="tens"><i></i><span class="goal"></span></div></div>
   <div id="cue"><span></span></div>
   <button id="odai" hidden></button>
+  <button id="cast" class="big" hidden><b></b></button>
+  <div id="pads" hidden></div>
   <div class="sheet" id="sheet"></div>
 </div>
 
@@ -182,10 +194,11 @@
 </div>
 <div id="detail"><div></div></div>
 
-<script src="../family.js"></script>
-<script src="sound.js"></script>
-<script src="fish.js"></script>
-<script src="easy.js"></script>
+<script src="../family.js?v=3"></script>
+<script src="sound.js?v=3"></script>
+<script src="fish.js?v=3"></script>
+<script src="easy.js?v=3"></script>
+<script src="rhythm.js?v=3"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -252,32 +265,39 @@ const BGS = {}; let BG = null;
 const asp = f => { const im = IMG[f.id]; return im ? im.height / im.width : .4; };
 const slim = f => Math.min(1, .8 / asp(f));            // たてに長い生き物は、そのぶん はばを せまく
 function loadPlace(id) {
-  const ids = FISH.filter(f => f.at === id || (f.home === id && !young())).map(f => f.id); Object.keys(wait).forEach(k => { if (!ids.includes(k)) { delete wait[k]; delete IMG[k]; delete SHADOW[k]; } });
+  const ids = FISH.filter(f => f.at === id || (f.home === id && !young())).map(f => f.id); Object.keys(wait).forEach(k => { if (!ids.includes(k)) { forget(IMG[k]); forget(SHADOW[k]); delete wait[k]; delete IMG[k]; delete SHADOW[k]; } });
   if (id !== "rare" && !BGS[id]) { BGS[id] = new Image(); BGS[id].src = `img/bg-${id}.webp`; } if (BGS[id]) BG = BGS[id];
   const bg = BG; return Promise.race([Promise.all([...ids.map(load), new Promise(ok => { if (bg.complete) ok(); else bg.onload = bg.onerror = ok; })]), new Promise(ok => setTimeout(ok, 9000))]);
 }
 
-/* 魚を、体をくねらせながら描く（たてに細く切って、少しずつ上下にずらす）。絵は左向き。dir=1 で右向き */
-const SC = document.createElement("canvas"), sg = SC.getContext("2d");
+/* 魚を、体をくねらせながら描く。絵は左向き。dir=1 で右向き。
+   くねる動きは FR コマの絵にして とっておき、毎回は それを1まい はるだけにする（前は毎コマ 絵を最大120本に切って描いていて、iPadで カクついた） */
+const FR = 20, TAU = Math.PI * 2, BOOK = []; let bakes = 0, bookPx = 0, clock = 0;
+function book(src, w, wild) {
+  const k = w + (wild ? "w" : ""), m = src.book = src.book || {}; if (m[k]) return m[k];
+  const amp = wild ? .09 : .05, h = w * src.height / src.width, pad = Math.ceil(w * amp * 1.3) + 2;
+  const b = m[k] = { src, k, w, h, amp, pad, th: Math.ceil(h + pad * 2), f: [], n: 0, used: 0 }; BOOK.push(b); return b;
+}
+function bake(b, i) {
+  const c = document.createElement("canvas"); c.width = b.w; c.height = b.th; const x = c.getContext("2d"), N = clamp(Math.round(b.w / 5), 20, 100), sw = b.src.width / N, t = i / FR * TAU;
+  for (let j = 0; j < N; j++) { const k = j / N, x0 = Math.floor(j * b.w / N), x1 = Math.floor((j + 1) * b.w / N); x.drawImage(b.src, j * sw, 0, sw, b.src.height, x0, b.pad + Math.sin(t - k * 4.2) * b.w * b.amp * (.15 + k * k), x1 - x0, b.h); }
+  b.f[i] = c; b.n++; bakes++; bookPx += b.w * b.th; return c;
+}
+function drop(b) { b.f.forEach(c => { bookPx -= b.w * b.th; c.width = c.height = 0; }); b.f = []; b.n = 0; delete b.src.book[b.k]; BOOK.splice(BOOK.indexOf(b), 1); }
+const forget = src => { if (src && src.book) Object.values(src.book).forEach(drop); };
+function trim() { while (bookPx > 26e6) { const b = BOOK.reduce((a, c) => c.used < a.used ? c : a); if (clock - b.used < 30) break; drop(b); } }      // 約100MBまで。古いものから すてる
 function drawFish(g, src, x, y, len, dir, t, amp, alpha = 1, rot = 0) {
   if (!src) return;
-  // すきとおらせるときに継ぎ目が見えないよう、別の板に濃く描いてから、まとめて重ねる
-  const q = Math.min(2, devicePixelRatio || 1), L = Math.ceil(len * q), h = L * src.height / src.width, pad = Math.ceil(L * amp * 1.3) + 2;
-  const N = clamp(Math.round(L / 5), 20, 120), sw = src.width / N, dw = L / N, th = Math.ceil(h + pad * 2);
-  if (SC.width < L) SC.width = L; if (SC.height < th) SC.height = th;
-  sg.clearRect(0, 0, SC.width, SC.height);
-  for (let i = 0; i < N; i++) {
-    const k = i / N, off = Math.sin(t - k * 4.2) * L * amp * (0.15 + k * k), x0 = Math.floor(i * dw), x1 = Math.floor((i + 1) * dw);
-    sg.drawImage(src, i * sw, 0, sw, src.height, x0, pad + off, x1 - x0, h);
-  }
-  g.save(); g.translate(x, y); g.rotate(rot); if (dir > 0) g.scale(-1, 1); g.globalAlpha *= alpha;
-  g.drawImage(SC, 0, 0, L, th, -len / 2, -th / q / 2, len, th / q); g.restore();
+  const px = len * Q, w = Math.min(src.width, px < 270 ? 240 : px < 480 ? 380 : 680), b = book(src, w, amp > .07); b.used = clock;
+  let i = ((Math.floor(t / TAU * FR) % FR) + FR) % FR;
+  if (!b.f[i]) { if (bakes < 3 || !b.n) bake(b, i); else { let d = 1; while (!b.f[(i + FR - d) % FR]) d++; i = (i + FR - d) % FR; } }      // 1コマに 作るのは3まいまで。足りなければ 近い動きの絵で つなぐ
+  const c = b.f[i], k = len / w; g.save(); g.translate(x, y); if (rot) g.rotate(rot); if (dir > 0) g.scale(-1, 1); g.globalAlpha *= alpha; g.drawImage(c, -len / 2, -b.th * k / 2, len, b.th * k); g.restore();
 }
 
 /* ---- 画面の切りかえ ---- */
 function show(id) {
   $$(".screen").forEach(s => s.classList.toggle("on", s.id === id));
-  if (id !== "s-fish") G.phase = "off";
+  if (id !== "s-fish") { G.phase = "off"; B.stop(); }
   if (id === "s-home") renderHome();
   if (id === "s-tank") startTank(); else tank.on = false;
 }
@@ -310,16 +330,17 @@ $("#odai").onclick = () => K.ask();
 $("#fish-back").onclick = () => { Sound.play("tap"); hush(); renderPlaces(); show("s-place"); };
 
 /* ==== つり ==== */
-const cv = $("#cv"), g = cv.getContext("2d");
+const cv = $("#cv"), g = cv.getContext("2d"), bgc = $("#bgc"); let bgKey = "";
 let W = 0, H = 0;
 const G = { phase: "off", t: 0, pool: [], ripples: [], drops: [], hold: false, lean: 0, aim: null };
-window.TSURI = { G, get DB() { return DB; }, step: dt => { update(dt); draw(); } };   // 動作確認用
+window.TSURI = { G, B, get DB() { return DB; }, step: dt => { clock++; bakes = 0; update(dt); draw(); trim(); }, get mem() { return [BOOK.length, Math.round(bookPx * 4 / 1e6)]; } };   // 動作確認用
+let Q = 1, slow = 1;                                    // Q: 画面の こまかさ。大きい画面では少し下げる。まだ重い端末では slow で もう一段 下げる
+const sharp = (w, h) => Math.max(1, Math.min(2, devicePixelRatio || 1, Math.sqrt(3e6 / (w * h))) * slow);
 function fit() {
-  const d = Math.min(2, devicePixelRatio || 1);
-  W = innerWidth; H = innerHeight;
-  cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+  W = innerWidth; H = innerHeight; Q = sharp(W, H);
+  cv.width = Math.round(W * Q); cv.height = Math.round(H * Q); g.setTransform(Q, 0, 0, Q, 0, 0); bgKey = "";
 }
-addEventListener("resize", () => { fit(); fitTank(); }); fit();
+addEventListener("resize", () => { fit(); fitTank(); B.fitUi(); }); fit();
 const S = () => Math.min(W, H * .8);
 const farY = () => H * .34, nearY = () => H * .66, dockY = () => H * .86;
 const grow = (cm, a, b, c) => cm <= 110 ? a + b * Math.sqrt(cm / 110) : a + b + c * Math.log2(cm / 110);   // 1メートルを こえたら、のびかたを ゆるやかに
@@ -350,9 +371,8 @@ function cue(text, hot) { const c = $("#cue"), t = c.firstElementChild; if (t.te
 
 function startTrip() {
   $("#s-fish").classList.toggle("easy", young()); $("#odai").hidden = !young();
-  if (young()) return K.start();
-  show("s-fish"); fit();
-  $("#hud").classList.remove("on"); cue("");
+  B.stop(); if (young()) return K.start();
+  show("s-fish"); fit(); cue("");
   Object.assign(G, { phase: "quiz", good: false, hold: false, lean: 0, ripples: [], drops: [], aim: null, cur: null, pool: [newFish(false), newFish(false)] });
   baitQuiz(first => {
     G.good = first;
@@ -362,10 +382,11 @@ function startTrip() {
     else say((first ? "ぴかぴかの えさが できたよ。" : "") + `${who}が よってきたよ`);
   });
 }
-function toAim() {
-  G.phase = "aim"; G.aim = null; G.cur = null; $("#hud").classList.remove("on");
+function toAim(p) {
+  G.phase = "aim"; G.cur = null; G.F = null;
   while (G.pool.length < 4) G.pool.push(newFish(G.good));
-  cue("かげの ちかくを さわって いとを たらそう");
+  B.aim(); if (p && G.pool.includes(p)) B.sel = p;
+  cue(B.novice() ? "ながく おして きいろで はなそう" : "かげを えらんで なげよう"); if (B.novice() && !p) setTimeout(() => G.phase === "aim" && !B.charging && say("ボタンを ながーく おして、きいろの ところで はなしてね"), 2600);
 }
 
 /* ---- ①えさの問題 ---- */
@@ -411,136 +432,48 @@ function baitQuiz(done) {
 
 /* ---- さわったとき ---- */
 const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-function setLean(x) { G.lean = clamp((x - W / 2) / (Math.min(W, 700) * .3), -1, 1); }
 cv.addEventListener("pointerdown", e => {
   e.preventDefault(); const [x, y] = pos(e);
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
-  if (G.phase === "kids") return K.down(e.pointerId, x, y);
-  if (G.phase === "aim") G.aim = [x, clamp(y, farY() - 20, nearY())];
-  else if (G.phase === "wait") hookTry();
-  else if (G.phase === "fight") { G.hold = true; setLean(x); }
-  else if (G.phase === "net") netTry();
+  if (G.phase === "kids") K.down(e.pointerId, x, y); else if (G.phase === "aim") B.tap(x, y); else if (G.phase === "wait") hookTry();
 });
-cv.addEventListener("pointermove", e => {
-  const [x, y] = pos(e);
-  if (G.phase === "kids") return K.move(e.pointerId, x, y);
-  if (G.phase === "aim" && G.aim) G.aim = [x, clamp(y, farY() - 20, nearY())];
-  if (G.hold) setLean(x);
-});
-function up(e) { if (G.phase === "kids") return K.up(e.pointerId); if (G.phase === "aim" && G.aim) dropHook(); G.hold = false; }
-cv.addEventListener("pointerup", up);
-cv.addEventListener("pointercancel", e => { if (G.phase === "kids") return K.up(e.pointerId); G.hold = false; if (G.phase === "aim") G.aim = null; });
-addEventListener("blur", () => { if (K.finger) K.up(K.finger.id); G.hold = false; });
+cv.addEventListener("pointermove", e => { if (G.phase === "kids") K.move(e.pointerId, ...pos(e)); });
+["pointerup", "pointercancel"].forEach(t => cv.addEventListener(t, e => { if (G.phase === "kids") K.up(e.pointerId); }));
+const castB = $("#cast");
+castB.addEventListener("pointerdown", e => { e.preventDefault(); try { castB.setPointerCapture(e.pointerId); } catch (_) {} B.hold(); });
+castB.addEventListener("pointerup", () => B.release()); castB.addEventListener("pointercancel", () => { B.charging = false; B.pw = 0; castB.classList.remove("on"); });
+["ひだり", "した", "うえ", "みぎ"].forEach((n, d) => { const b = document.createElement("button"); b.className = "pad"; b.setAttribute("aria-label", n); b.style.setProperty("--c", B.COL[d]); b.innerHTML = `<svg viewBox="-12 -12 24 24"><path transform="rotate(${[180, 90, -90, 0][d]})" d="M9 0L0-9v5.2h-8.5v7.6H0V9z"/></svg>`; b.addEventListener("pointerdown", e => { e.preventDefault(); B.press(d); }); $("#pads").append(b); });
+addEventListener("keydown", e => { if (e.repeat) return; const d = ["ArrowLeft", "ArrowDown", "ArrowUp", "ArrowRight"].indexOf(e.key); if (d >= 0 && G.phase === "battle") { e.preventDefault(); B.press(d); } });
+addEventListener("blur", () => { if (K.finger) K.up(K.finger.id); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && G.phase === "battle") B.start(true); });      // とちゅうで ほかの画面を見たら、さいしょから
 document.addEventListener("contextmenu", e => e.preventDefault());
 
-/* ---- ②垂らす → つつく → 食いつく ---- */
+/* ---- つつく → Hit!（6さい用。つづきは rhythm.js） ---- */
 function ripple(x, y, r = 40) { G.ripples.push({ x, y, r, t: 0 }); }
 function splash(x, y, n = 10) { for (let i = 0; i < n; i++) G.drops.push({ x, y, vx: R(-90, 90), vy: R(-200, -70), t: 0 }); }
-function dropHook() {
-  const [x, y] = G.aim; G.hook = { x, y, dip: 0 }; G.aim = null; G.phase = "wait";
-  Sound.play("drop"); ripple(x, y, 60);
-  let best = null, bd = 1e9; G.pool.forEach(p => { const d = Math.hypot(p.x - x, p.y - y) * (p.f.rar === 5 ? .5 : 1); if (d < bd) { bd = d; best = p; } });
-  G.cur = best; G.bite = "come"; G.bt = 0; G.feints = RI(1, 3);
-  cue("うきが しずむまで まってね…");
-}
 const tipDist = () => lenPx(G.cur.f, G.cur.cm) * .5;
 function hookTry() {
   if (G.bite === "bite") {
-    startFight();
+    B.hooked();
   } else {
     // 早すぎた：魚がびっくりして はなれる
-    Sound.play("ng"); splash(G.hook.x, G.hook.y, 5); scare(G.cur); cue("はやい！ うきが しずんでから さわろう"); G.phase = "pause"; G.pt = 1.3;
+    Sound.play("ng"); splash(G.hook.x, G.hook.y, 5); scare(G.cur); cue("はやい！ Hit! まで まとう"); G.phase = "pause"; G.pt = 1.3;
   }
 }
 function scare(p) { p.dir = p.x < G.hook.x ? -1 : 1; p.x += p.dir * 60; p.v = Math.max(p.v, 60); p.calm = 2; }
 
-/* ---- ③引っぱる ---- */
-function startFight() {
-  const p = G.cur, f = p.f;
-  G.pool = G.pool.filter(q => q !== p);
-  G.phase = "fight"; G.hold = false; G.lean = 0;
-  G.F = { p, x: G.hook.x, y: G.hook.y, d: clamp((nearY() - G.hook.y) / (nearY() - farY()), .85, 1), ten: .15, st: 1, run: null, warn: 0, tm: 1.1, dir: 1, reelT: 0 };
-  me().seen[f.id] = 1; save();
-  Sound.play("bite"); Haptic.buzz("long"); splash(G.hook.x, G.hook.y, 16);
-  $("#hud").classList.add("on"); const hi = P.friend ? "きたよ！" : "かかった！"; cue(hi + " おして まきとろう", true);
-  if (total() < 3) say(hi + " おして まきとろう");
-}
-const hint = () => total() < 5;      // なれてきたら、ことばの手がかりは出さない
-function fightStep(dt) {
-  const F = G.F, f = F.p.f;
-  F.tm -= dt;
-  if (F.tm <= 0) {
-    if (F.run !== null) { F.run = null; F.tm = R(1.3, 2.3) + (1 - F.st) * .8; }
-    else if (!F.warn) { F.warn = 1; F.tm = .35; Sound.play("warn"); }
-    else {
-      F.warn = 0; F.run = Math.random() < f.dive ? 0 : pick([-1, 1]);
-      if (F.run && Math.abs(F.x - W / 2) > W * .28) F.run = F.x > W / 2 ? -1 : 1;
-      F.tm = R(.9, 1.9) * (.45 + .55 * F.st); Sound.play("splash"); Haptic.buzz("short"); splash(F.x, F.y, 8);
-    }
-  }
-  const against = F.run && G.lean * F.run < -.35;    // にげる向きと反対に 竿をたおしている
-  if (F.run !== null) {
-    if (G.hold) {
-      if (against) { F.ten -= .10 * dt; F.st -= .16 / f.stam * 3 * dt; F.d -= .02 * dt; }
-      else { F.ten += f.pow * .62 * (F.run && G.lean * F.run > .35 ? 1.4 : 1) * dt; F.d -= .03 * dt; }
-    } else { F.ten -= .55 * dt; F.d += f.sp * .10 * dt; }
-    F.st -= .11 * 3 / f.stam * dt;
-    F.x += F.run * f.sp * W * .20 * dt; if (F.run) F.dir = F.run;
-  } else {
-    if (G.hold) {
-      F.ten += f.pow * .10 * dt; F.d -= .115 / Math.sqrt(f.pow) * (1 + (1 - F.st) * .5) * dt;
-      F.reelT -= dt; if (F.reelT <= 0) { F.reelT = .11; Sound.play("reel"); }
-    } else { F.ten -= .5 * dt; F.d += .012 * dt; }
-    F.x += (W / 2 + G.lean * W * .1 - F.x) * .5 * dt;
-  }
-  F.st = clamp(F.st, 0, 1); F.ten = clamp(F.ten, .04, 1.05); F.x = clamp(F.x, W * .1, W * .9);
-  F.y = lerp(nearY(), farY(), F.d) + (F.run === 0 ? 10 : 0);
-  const bar = $("#hud .tens i"); bar.style.width = F.ten * 100 + "%"; bar.style.background = F.ten > .75 ? "#e4573d" : F.ten > .5 ? "#f3b62e" : "#62c46a";
-  $("#hud .lab span:last-child").style.visibility = F.ten > .7 ? "visible" : "hidden";
-  if (hint()) {
-    if (F.run === null) cue(F.warn ? "くるぞ…！" : "いまだ！ おして まこう", false);
-    else if (F.run === 0) cue("もぐった！ ゆびを はなして", true);
-    else cue(F.run > 0 ? "はなすか、← ひだりで おさえて" : "はなすか、みぎで おさえて →", true);
-  } else cue("");
-  if (F.ten >= 1) return lost(P.friend ? "ボールが はなれちゃった！" : "いとが きれちゃった！");
-  if (F.d >= 1.35) return lost("とおくへ にげちゃった！");
-  if (F.d <= 0) startNet();
-}
-function lost(msg) {
-  G.phase = "lost"; G.hold = false; G.pt = 2.4; Sound.play("snap"); Haptic.buzz("long"); splash(G.F.x, G.F.y, 14);
-  $("#hud").classList.remove("on"); cue(msg, true);
-  say(msg.replace("！", "。") + "ずかんに かげが のこったよ。もういちど！"); G.good = false;
-}
-
-/* ---- ④タモですくう ---- */
 const netR = () => S() * .17 + (G.F ? lenPx(G.F.p.f, G.F.p.cm) * .08 : 0);
-function startNet() { G.phase = "net"; G.hold = false; G.nt = R(0, 6); G.F.run = null; G.F.warn = 0; $("#hud").classList.remove("on"); const net = P.friend ? "わっか" : "あみ"; cue(net + "に はいったら タッチ！", true); Sound.play("start"); if (hint()) say(net + "に はいったら さわって"); }
-function netStep(dt) {
-  const F = G.F, w = 1.7 + F.p.f.sp * .7; G.nt += dt * w;
-  const A = Math.min(W * .4, netR() * 2.1), ox = F.x;
-  F.x += (W / 2 + A * (Math.sin(G.nt) * .8 + Math.sin(G.nt * 1.7 + 1) * .3) - F.x) * Math.min(1, dt * 7);
-  F.dir = F.x > ox ? 1 : -1; F.y += (H * .72 - F.y) * Math.min(1, dt * 5);
-}
-function netTry() {
-  const F = G.F;
-  if (Math.abs(F.x - W / 2) < netR() * .62) {
-    G.phase = "caught"; G.pt = 1.1; Sound.play("splash"); Sound.play("clear"); Haptic.buzz("long"); splash(F.x, F.y, 24); cue(P.friend ? "あえた！" : "つれた！", true);
-  } else {
-    Sound.play("splash"); splash(W / 2, H * .72, 10); F.d = .38; F.ten = .2; F.tm = .8; G.phase = "fight"; G.hold = false; $("#hud").classList.add("on");
-    cue("おしい！", true); if (hint()) say("おしい！ もういちど ひっぱろう");
-  }
-}
 
 /* ---- 時間を進める ---- */
 function fade(dt) {
   G.ripples = G.ripples.filter(r => (r.t += dt) < 1); G.drops = G.drops.filter(d => { d.t += dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 520 * dt; return d.t < .8; });
 }
 function update(dt) {
-  G.t += dt; fade(dt);
+  G.t += dt; fade(dt); if (B.pops.length) B.pops = B.pops.filter(p => (p.t += dt) < 1.3);
   if (G.phase === "kids") return K.update(dt);
   G.pool.forEach(p => {
     p.in = Math.min(1, p.in + dt);
-    if ((G.phase === "wait") && p === G.cur) return;
+    if (G.phase === "wait" && p === G.cur || (G.phase === "aim" && p === B.sel) || (G.phase === "fly" && p === G.cur)) return;      // ねらっている魚は その場で まつ
     if (p.calm) { p.calm -= dt; if (p.calm <= 0) { p.calm = 0; p.v = R(14, 30) * p.f.sp; } }
     p.x += p.dir * p.v * dt; p.y += Math.sin(G.t * .7 + p.ph) * 6 * dt;
     if (p.x < W * .08) p.dir = 1; if (p.x > W * .92) p.dir = -1;
@@ -555,62 +488,60 @@ function update(dt) {
     } else if (G.bite === "nose" && G.bt > G.next) {
       G.bt = 0;
       if (G.feints-- > 0) { h.dip = .35; Sound.play("nibble"); ripple(h.x, h.y, 22); G.next = R(.6, 1.6); }
-      else { G.bite = "bite"; Sound.play("bite"); Haptic.buzz("short"); ripple(h.x, h.y, 70); cue("いま！ さわって！", true); }
+      else { G.bite = "bite"; Sound.play("bite"); Haptic.buzz("short"); ripple(h.x, h.y, 70); cue(""); }
     } else if (G.bite === "bite") {
       h.dip = 1;
-      if (G.bt > 1.0) { cue("にげられた… もういちど"); scare(p); Sound.play("ng"); G.phase = "pause"; G.pt = 1.2; }
+      if (G.bt > 1.6) { cue("にげられた… もういちど"); scare(p); Sound.play("ng"); G.phase = "pause"; G.pt = 1.2; }
     }
-  } else if (G.phase === "fight") fightStep(dt);
-  else if (G.phase === "net") netStep(dt);
-  else if (G.phase === "pause" && (G.pt -= dt) <= 0) toAim();
-  else if (G.phase === "lost" && (G.pt -= dt) <= 0) startTrip();
+  } else if (G.phase === "aim") B.aimStep(dt);
+  else if (G.phase === "fly") B.flyStep(dt);
+  else if (G.phase === "battle") B.step(dt);
+  else if (G.phase === "pause" && (G.pt -= dt) <= 0) toAim(G.cur);
+  else if (G.phase === "lost" && (G.pt -= dt) <= 0) B.lost();
   else if (G.phase === "caught" && (G.pt -= dt) <= 0) { const p = G.F.p; gotFish(p); }
 }
 
 /* ---- 描く ---- */
-function cover(im) { const k = Math.max(W / im.width, H / im.height), w = im.width * k, h = im.height * k; g.drawImage(im, (W - w) / 2, clamp(H * .21 - h * .21, H - h, 0), w, h); }   // 岸の線を、いつも上から2割の高さに
+/* 背景は 別の板に、かわったときだけ描く（毎コマは描かない） */
+function paintBg() {
+  const ok = !!(BG && BG.complete && BG.width), key = `${W}x${H}:${ok ? BG.src : ""}`; if (key === bgKey) return; bgKey = key;
+  const d = Math.min(1.5, Q); bgc.width = Math.round(W * d); bgc.height = Math.round(H * d); const x = bgc.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0);
+  if (ok) { const k = Math.max(W / BG.width, H / BG.height), w = BG.width * k, h = BG.height * k; x.drawImage(BG, (W - w) / 2, clamp(H * .21 - h * .21, H - h, 0), w, h); }   // 岸の線を、いつも上から2割の高さに
+  else { const q = x.createLinearGradient(0, 0, 0, H); q.addColorStop(0, "#8fd0d3"); q.addColorStop(1, "#2f8f9d"); x.fillStyle = q; x.fillRect(0, 0, W, H); }
+}
 function drawWater() {
-  g.clearRect(0, 0, W, H);
-  if (BG && BG.complete && BG.width) cover(BG); else { const q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, "#8fd0d3"); q.addColorStop(1, "#2f8f9d"); g.fillStyle = q; g.fillRect(0, 0, W, H); }
+  paintBg(); g.clearRect(0, 0, W, H);
   // 水面のゆらぎ
   g.strokeStyle = "rgba(255,255,255,.28)"; g.lineWidth = 2; g.lineCap = "round";
-  for (let i = 0; i < 9; i++) { const y = lerp(H * .32, H * .8, i / 8), x = ((i * 137 + G.t * 9 * (1 + i % 3)) % (W + 120)) - 60; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 14, y - 5, x + 28, y); g.quadraticCurveTo(x + 42, y + 5, x + 56, y); g.stroke(); }
+  g.beginPath(); for (let i = 0; i < 9; i++) { const y = lerp(H * .32, H * .8, i / 8), x = ((i * 137 + G.t * 9 * (1 + i % 3)) % (W + 120)) - 60; g.moveTo(x, y); g.quadraticCurveTo(x + 14, y - 5, x + 28, y); g.quadraticCurveTo(x + 42, y + 5, x + 56, y); } g.stroke();
 }
 function draw() {
   if (G.phase === "kids") return K.draw();
   drawWater();
   // かげ
   G.pool.forEach(p => { const k = lerp(1, .72, (nearY() - p.y) / (nearY() - farY())); drawFish(g, SHADOW[p.f.id], p.x, p.y, lenPx(p.f, p.cm) * k, p.dir, G.t * 5 * p.f.sp + p.ph, .05, .42 * p.in); if (p.f.rar === 5) sparkle(p.x, p.y, lenPx(p.f, p.cm) * k, p.in); });
-  // さおの先
-  const F = G.F, fighting = G.phase === "fight" || G.phase === "net" || G.phase === "caught";
-  const bend = fighting ? F.ten : 0, lean = fighting ? G.lean : G.aim ? clamp((G.aim[0] - W / 2) / (W * .5), -1, 1) : G.hook && G.phase === "wait" ? clamp((G.hook.x - W / 2) / (W * .5), -1, 1) : 0;
+  if (G.phase === "aim") B.drawAim();
+  const F = G.F, fighting = G.phase === "battle" || G.phase === "caught", toX = fighting ? F.x : (G.phase === "fly" || G.phase === "wait") ? G.hook.x : G.phase === "aim" ? B.sel.x : W / 2;
+  const bend = fighting ? F.ten : G.phase === "aim" ? B.pw * -.5 : 0, lean = clamp((toX - W / 2) / (W * .5), -1, 1) * (fighting ? .6 : 1);
   const bx = W / 2 + S() * .16, by = H + 10, tx = W / 2 + S() * .08 + lean * S() * .34, ty = H * .60 + bend * H * .07;
   // かかった魚：手前に来るほど 色が見えてくる
   let mx, my;
   if (fighting) {
-    const near = G.phase === "fight" ? clamp(1 - F.d, 0, 1) : 1, len = lenPx(F.p.f, F.p.cm) * lerp(.72, 1.1, near);
-    const wild = F.run !== null || F.warn, shake = F.warn ? Math.sin(G.t * 60) * 3 : 0, lift = G.phase === "caught" ? (1.1 - G.pt) * H * .08 : 0;
-    const ph = G.t * (wild ? 16 : 7), rot = F.run === 0 ? F.dir * -.45 * -1 : 0;
-    const vis = clamp((near - .25) * 1.5, 0, 1);
-    drawFish(g, SHADOW[F.p.f.id], F.x + shake, F.y + 6, len, F.dir, ph, wild ? .09 : .05, .5 * (1 - vis * .7), rot);
-    if (vis > 0) drawFish(g, IMG[F.p.f.id], F.x + shake, F.y - lift, len, F.dir, ph, wild ? .09 : .05, vis, rot);
+    const near = G.phase === "battle" ? clamp(1 - F.d, 0, 1) : 1, len = lenPx(F.p.f, F.p.cm) * lerp(.72, 1.1, near), wild = F.run !== null;
+    if (G.phase === "caught") { F.x += (W / 2 - F.x) * .12; F.y += (H * .72 - F.y) * .12; }
+    const lift = G.phase === "caught" ? (1.3 - G.pt) * H * .07 : 0, ph = G.t * (wild ? 16 : 7), rot = (F.dive || 0) * .35 * F.dir, vis = clamp((near - .25) * 1.5, 0, 1);
+    drawFish(g, SHADOW[F.p.f.id], F.x, F.y + 6, len, F.dir, ph, wild ? .09 : .05, .5 * (1 - vis * .7), rot);
+    if (vis > 0) drawFish(g, IMG[F.p.f.id], F.x, F.y - lift, len, F.dir, ph, wild ? .09 : .05, vis, rot);
     if (F.p.f.rar === 5) sparkle(F.x, F.y - lift, len, 1);
-    mx = F.x + shake + F.dir * len * .47 * Math.cos(rot); my = F.y - lift + F.dir * len * .47 * Math.sin(rot);
-    if (F.run !== null && Math.random() < .3) splash(F.x + R(-20, 20), F.y, 1);
-    if (F.run && G.phase === "fight") {       // にげる向きの しるし
-      const ax = F.x + F.run * (len * .5 + 26), k = Math.sin(G.t * 14) * 5; g.fillStyle = "#ffe27a"; g.strokeStyle = "#0b4450"; g.lineWidth = 3; g.beginPath(); g.moveTo(ax + F.run * (20 + k), F.y); g.lineTo(ax + F.run * k, F.y - 15); g.lineTo(ax + F.run * k, F.y + 15); g.closePath(); g.stroke(); g.fill();
-    }
-  } else if (G.phase === "wait") { mx = G.hook.x; my = G.hook.y + G.hook.dip * 12; }
-  else if (G.aim) { mx = G.aim[0]; my = G.aim[1]; }
+    mx = F.x + F.dir * len * .47 * Math.cos(rot); my = F.y - lift + F.dir * len * .47 * Math.sin(rot);
+  } else if (G.phase === "fly") { const k = clamp(B.fly, 0, 1); mx = lerp(tx, G.hook.x, k); my = lerp(ty + 40, G.hook.y, k) - Math.sin(k * Math.PI) * H * .22; }
+  else if (G.phase === "wait") { mx = G.hook.x; my = G.hook.y + G.hook.dip * 12; }
   else { mx = tx + Math.sin(G.t * 1.5) * 4; my = ty + 46; }
   // タモ（手前のあみ）
-  const nr = netR();
-  if (G.phase === "net" || G.phase === "caught" || G.phase === "fight") {
-    const nx = W / 2, ny = G.phase === "fight" ? H * .86 : H * .735; g.save(); g.globalAlpha = G.phase === "fight" ? .55 : 1;
+  if (G.phase === "caught") {
+    const nr = netR(), nx = W / 2, ny = H * .735;
     if (!P.friend) { g.strokeStyle = "#7a5634"; g.lineWidth = 11; g.beginPath(); g.moveTo(nx, ny + nr * .5); g.lineTo(nx - S() * .06, H + 20); g.stroke(); }
-    netMesh(nx, ny, nr);
-    const hit = G.phase === "net" && Math.abs(F.x - nx) < nr * .62;
-    netRim(nx, ny, nr, hit, 7); g.restore();
+    netMesh(nx, ny, nr); netRim(nx, ny, nr, true, 7);
   }
   // さお
   g.lineCap = "round"; const cx = lerp(bx, tx, .35), cy = lerp(by, ty, .75);
@@ -622,12 +553,12 @@ function draw() {
     const slack = fighting ? (1 - F.ten) * 26 : 10; g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo((tx + mx) / 2, (ty + my) / 2 + slack, mx, my); g.stroke();
   }
   // うき
-  if (G.phase === "wait" || G.phase === "aim") {
+  if (G.phase === "wait" || G.phase === "aim" || G.phase === "fly") {
     const sunk = G.phase === "wait" ? G.hook.dip : 0;
-    if (G.aim) { g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 3; g.setLineDash([7, 7]); g.beginPath(); g.ellipse(mx, my + 8, 34, 15, 0, 0, 7); g.stroke(); g.setLineDash([]); }
-    g.save(); g.globalAlpha = 1 - sunk * .7; g.fillStyle = "#fff"; g.strokeStyle = "#24434a"; g.lineWidth = 2; g.beginPath(); g.arc(mx, my, 9, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#e4573d"; g.beginPath(); g.arc(mx, my, 9, Math.PI, 0); g.fill(); g.stroke(); g.restore();
-    if (G.phase === "wait" && G.bite === "bite") { g.font = "900 64px sans-serif"; g.textAlign = "center"; g.lineWidth = 9; g.strokeStyle = "#fff"; g.fillStyle = "#e4573d"; const yy = my - 30 - Math.abs(Math.sin(G.t * 9)) * 10; g.strokeText("！", mx, yy); g.fillText("！", mx, yy); }
+    g.globalAlpha = 1 - sunk * .7; g.fillStyle = "#fff"; g.strokeStyle = "#24434a"; g.lineWidth = 2; g.beginPath(); g.arc(mx, my, 9, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#e4573d"; g.beginPath(); g.arc(mx, my, 9, Math.PI, 0); g.fill(); g.stroke(); g.globalAlpha = 1;
+    if (G.phase === "wait" && G.bite === "bite") B.text("Hit!", clamp(mx, 130, W - 130), my - 34 - Math.abs(Math.sin(G.t * 9)) * 10, clamp(S() * .2, 70, 150), "#ffd23d");
   }
+  if (G.phase === "aim") B.drawGauge(); if (G.phase === "battle") B.drawLane(); B.drawPops();
   drawDrops();
 }
 /* まぼろしの まわりの きらきら（4つの角の星） */
@@ -636,9 +567,11 @@ function sparkle(x, y, len, a) {
     g.globalAlpha = a; g.fillStyle = ["#fff6b0", "#ffffff", "#ffc7ef", "#bff3ff"][i % 4]; g.beginPath(); for (let j = 0; j < 8; j++) { const q = j * Math.PI / 4, d = j % 2 ? sz * .28 : sz; g.lineTo(cx + Math.cos(q) * d, cy + Math.sin(q) * d); } g.fill(); } g.restore();
 }
 /* あみ（くじらの うみでは、赤と白の うきわ） */
+let mesh = null;
 function netMesh(x, y, r) {
-  if (P.friend) return; g.save(); g.beginPath(); g.ellipse(x, y, r, r * .5, 0, 0, 7); g.clip(); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 1.5; g.beginPath();
-  for (let i = -r * 2; i < r * 2; i += 15) { g.moveTo(x + i, y - r); g.lineTo(x + i + r, y + r); g.moveTo(x + i + r, y - r); g.lineTo(x + i, y + r); } g.stroke(); g.restore();
+  if (P.friend) return; const R_ = Math.round(r), w = R_ * 2 + 4, h = R_ + 4, d = Math.min(2, Q);
+  if (!mesh || mesh.r !== R_ || mesh.d !== d) { mesh = document.createElement("canvas"); mesh.r = R_; mesh.d = d; mesh.width = w * d; mesh.height = h * d; const q = mesh.getContext("2d"); q.scale(d, d); q.translate(w / 2, h / 2); q.beginPath(); q.ellipse(0, 0, R_, R_ * .5, 0, 0, 7); q.clip(); q.strokeStyle = "rgba(255,255,255,.6)"; q.lineWidth = 1.5; q.beginPath(); for (let i = -R_ * 2; i < R_ * 2; i += 15) { q.moveTo(i, -R_); q.lineTo(i + R_, R_); q.moveTo(i + R_, -R_); q.lineTo(i, R_); } q.stroke(); }
+  g.drawImage(mesh, x - w / 2, y - h / 2, w, h);
 }
 function netRim(x, y, r, hot, w) {
   if (!P.friend) { g.strokeStyle = hot ? "#ffc53d" : "#f7f4e6"; g.lineWidth = hot ? w + 3 : w; g.beginPath(); g.ellipse(x, y, r, r * .5, 0, 0, 7); g.stroke(); return; }
@@ -649,8 +582,13 @@ function drawDrops() {
   g.strokeStyle = "#fff"; G.ripples.forEach(r => { g.globalAlpha = 1 - r.t; g.lineWidth = 3; g.beginPath(); g.ellipse(r.x, r.y, r.r * r.t + 6, (r.r * r.t + 6) * .4, 0, 0, 7); g.stroke(); });
   g.globalAlpha = .9; g.fillStyle = "#fff"; G.drops.forEach(d => { g.beginPath(); g.arc(d.x, d.y, 4 * (1 - d.t) + 1, 0, 7); g.fill(); }); g.globalAlpha = 1;
 }
-let last = 0;
-function loop(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; if (G.phase !== "off") { update(dt); if (G.phase !== "off") draw(); } if (tank.on) drawTank(dt); requestAnimationFrame(loop); }
+let last = 0, avg = 1 / 60, heavy = 0;
+function loop(ts) {
+  const raw = (ts - last) / 1000 || 0, dt = Math.min(.05, raw); last = ts; clock++; bakes = 0;
+  if (G.phase !== "off") { update(dt); if (G.phase !== "off") draw(); } if (tank.on) drawTank(dt);
+  if (G.phase !== "off" || tank.on) { trim(); if (raw < .2) { avg += (raw - avg) * .05; heavy = avg > .024 ? heavy + raw : 0; if (heavy > 2.5 && slow === 1) { slow = .8; fit(); fitTank(); } } }
+  requestAnimationFrame(loop);
+}
 
 /* ==== つれたあと：長さ → 名前 → 図鑑 ==== */
 let gotSeq = 0;
@@ -664,6 +602,7 @@ function praise(live, f) {       // その場所を ぜんぶ あつめたとき
 function gotFish(p) {
   const f = p.f, old = me().got[f.id]; show("s-got"); $("#s-got").scrollTop = 0; $("#s-got").classList.toggle("rare", f.rar === 5); const seq = ++gotSeq, live = () => seq === gotSeq && $("#s-got").classList.contains("on");
   const box = $("#got"); box.innerHTML = `<h2>${f.rar === 5 ? "まぼろしの " + label(f) + "！" : old ? label(f) + (P.friend ? "に あえた！" : "が つれた！") : P.friend ? "はじめて あえた！" : "はじめて つれた！"}</h2><div class="measure ${asp(f) > 1.5 ? "tall" : ""}"${narrow(f)}><img src="img/${f.id}.webp" alt=""><div class="bl ${cubeCls(f.unit)}" style="grid-template-${asp(f) > 1.5 ? "rows" : "columns"}:repeat(${p.n},1fr)">${"<i class=off></i>".repeat(p.n)}</div></div><div id="gq"></div>`;
+  const sc = G.sc, rk = B.rank(sc.total); $("#got h2").insertAdjacentHTML("beforeend", `<span class="rk ${rk}">${rk}</span>`); $("#got h2").insertAdjacentHTML("afterend", B.card(sc)); if (rk === "S" && FAM) FAM.mark("s-" + f.id);
   const gq = $("#gq"), cells = $$("#got .bl i"), rec = old ? old.max : 0;
   // 記録は先に残す（途中でとじても、つった魚は消えない）
   me().got[f.id] = { n: (old ? old.n : 0) + 1, max: Math.max(rec, p.n) }; save();
@@ -686,7 +625,7 @@ function gotFish(p) {
   function finish() {
     if (!live()) return; light(p.n, true);
     const isNew = !old, best = old && p.n > rec;
-    $("#got h2").textContent = label(f);
+    $("#got h2").firstChild.textContent = label(f);
     gq.innerHTML = `${isNew ? '<span class="new">ずかんに とうろく！</span>' : best ? '<span class="new">じぶんの さいこう きろく！</span>' : ""}<div class="fact"></div><div class="row"><button class="big" id="again">もういちど</button><button class="big sub" id="gp">ばしょを かえる</button><button class="big sub" id="gz">ずかん</button></div>`;
     $(".fact").textContent = f.fact; if (isNew || best) Sound.play("clear");
     say((isNew ? "ずかんに とうろく。" : best ? "さいこう きろく。" : "") + f.fact);
@@ -707,7 +646,7 @@ function renderZukan() {
   $("#zcount").textContent = `${kinds()} / ${allKinds()}`; const z = $("#zgrid"); z.innerHTML = ""; z.scrollTop = 0; tabs($("#ztabs"), renderZukan);
   inPlace(tab).forEach(f => {
     const got = me().got[f.id], seen = me().seen[f.id], b = document.createElement("button"); b.className = "card" + (got ? "" : seen ? " seen" : " un") + (f.rar === 5 ? " myth" : f.rar >= 3 ? " rare" : "");
-    b.innerHTML = got ? `<span class="im"><img src="img/${f.id}.webp" alt=""></span><b${label(f).length > 8 ? ' style="font-size:14px"' : ""}>${label(f)}</b><small>${young() ? "" : `${cube(f)}${got.max}こぶん・`}${got.n}${unitWord(f)}</small>` : seen ? `<span class="im"><img src="img/${f.id}.webp" alt=""></span><b>？？？</b><small>${f.kuse}</small>` : `<span class="im">？</span><b>？？？</b><small>${f.rar === 5 ? PLACES.find(p => p.id === f.home).name : f.rar === 4 ? "ここの ぬし" : f.rar === 3 ? "めったに いない" : "まだ あってない"}</small>`;
+    b.innerHTML = got ? `<span class="im"><img src="img/${f.id}.webp" alt=""></span><b${label(f).length > 8 ? ' style="font-size:14px"' : ""}>${label(f)}</b><small>${young() ? "" : `${cube(f)}${got.max}こぶん・`}${got.n}${unitWord(f)}</small>${!young() && FAM && FAM.has("s-" + f.id) ? `<span class="rk S s">S</span>` : ""}` : seen ? `<span class="im"><img src="img/${f.id}.webp" alt=""></span><b>？？？</b><small>${f.kuse}</small>` : `<span class="im">？</span><b>？？？</b><small>${f.rar === 5 ? PLACES.find(p => p.id === f.home).name : f.rar === 4 ? "ここの ぬし" : f.rar === 3 ? "めったに いない" : "まだ あってない"}</small>`;
     b.onclick = () => { Sound.play("tap"); if (got) detail(f, got); else say(seen ? "にげられちゃった。つぎは がんばろう" : "まだ あっていないよ"); }; z.append(b);
   });
 }
@@ -720,7 +659,7 @@ $("#detail").addEventListener("click", e => { if (e.target.id === "detail") { hu
 
 /* ==== 水そう ==== */
 const tcv = $("#tcv"), tg = tcv.getContext("2d"), tank = { on: false, fish: [], t: 0, w: 0, h: 0, bub: [] };
-function fitTank() { const r = tcv.getBoundingClientRect(); if (!r.width) return; const d = Math.min(2, devicePixelRatio || 1); tank.w = r.width; tank.h = r.height; tcv.width = r.width * d; tcv.height = r.height * d; tg.setTransform(d, 0, 0, d, 0, 0); }
+function fitTank() { const r = tcv.getBoundingClientRect(); if (!r.width) return; const d = sharp(r.width, r.height); tank.w = r.width; tank.h = r.height; tcv.width = r.width * d; tcv.height = r.height * d; tg.setTransform(d, 0, 0, d, 0, 0); }
 function startTank() {
   tank.on = true; tabs($("#ttabs"), startTank); fitTank(); tank.fish = []; const at = tab; loadPlace(at).then(() => { if (tank.on && tab === at) fillTank(); });
 }

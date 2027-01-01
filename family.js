@@ -3,12 +3,12 @@
    ・共有：Firebase の Firestore。つなぎ先と合言葉はこのファイルに書かない（公開ページなので）。端末で1回だけ
      「…/kids/#k=プロジェクトID.合言葉」を開くか、「きろくの きょうゆう」に貼ると、その端末に残る。
    ・1つの文書 tsuri/<合言葉> に、端末ごとの欄 k_<端末> を持つ。自分の欄だけを書くので、同時に遊んでも消し合わない。
-     かずの★は多いほう、もじの★はどちらかにあれば○、魚の数は足し算。まず端末に保存し、裏で送る。
+     かずの★は多いほう、もじの★と 実績の印（ach。もらった実績 g-…、Sランクの魚 s-…）はどちらかにあれば○、魚の数は足し算。まず端末に保存し、裏で送る。
    ・読み書きできるのは合言葉を知っている端末だけ（さかなつり/firestore.rules）。 */
 window.Family = (() => {
   const BASE = new URL(".", document.currentScript.src).href;
   const KIDS = { oto: { name: "おとうと", age: 3, pic: "kazu/img/chara-wave.webp" }, ane: { name: "おねえちゃん", age: 6, pic: "moji/img/chara-wave.webp" } };
-  const WHO = Object.keys(KIDS), APPS = ["kazu", "moji", "tsuri"], AGES = [3, 6], SK = "kids2-sync", MK = "kids2-moved";
+  const WHO = Object.keys(KIDS), APPS = ["kazu", "moji", "tsuri", "ach"], AGES = [3, 6], SK = "kids2-sync", MK = "kids2-moved";
   const get = (k, d = null) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === "object" ? v : d; } catch (e) { return d; } };
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const keyOf = (app, w) => `kids2-${app}-${w}`;
@@ -30,9 +30,10 @@ window.Family = (() => {
 
   /* ---- 共有 ---- */
   /* 受けとった記録は、決まった形のものだけを通す */
-  const clean = o => Object.fromEntries(WHO.map(w => { const s = (o && o[w]) || {}, r = { kazu: {}, moji: {}, tsuri: { 3: { got: {}, seen: {} }, 6: { got: {}, seen: {} } } };
+  const clean = o => Object.fromEntries(WHO.map(w => { const s = (o && o[w]) || {}, r = { kazu: {}, moji: {}, ach: {}, tsuri: { 3: { got: {}, seen: {} }, 6: { got: {}, seen: {} } } };
     Object.entries(s.kazu || {}).forEach(([k, v]) => { if (/^[36]-\d{1,3}$/.test(k) && int(v)) r.kazu[k] = Math.min(3, int(v)); });
     Object.keys(s.moji || {}).forEach(k => { if (k.length <= 8) r.moji[k] = 1; });
+    Object.keys(s.ach || {}).forEach(k => { if (/^[gs]-[a-z0-9_-]{1,30}$/.test(k)) r.ach[k] = 1; });
     AGES.forEach(a => { const t = (s.tsuri && s.tsuri[a]) || {}, ok = id => /^[a-z0-9_]{1,24}$/.test(id) && id !== "__proto__";
       Object.entries(t.got || {}).forEach(([id, g]) => { if (ok(id) && g && int(g[0])) r.tsuri[a].got[id] = [int(g[0]), int(g[1])]; });
       Object.keys(t.seen || {}).forEach(id => { if (ok(id)) r.tsuri[a].seen[id] = 1; }); });
@@ -46,7 +47,7 @@ window.Family = (() => {
   const url = () => `https://firestore.googleapis.com/v1/projects/${S.proj}/databases/(default)/documents/tsuri/${S.code}`;
   const fishOf = (others, w, a, id) => Object.values(others).reduce((r, d) => { const g = d[w].tsuri[a].got[id]; return g ? [r[0] + g[0], Math.max(r[1], g[1])] : r; }, [0, 0]);
   /* この端末の分。魚の数は「図鑑の数 − ほかの端末の分」 */
-  const mine = () => Object.fromEntries(WHO.map(w => { const t = blank(w, get(keyOf("tsuri", w), {})), r = { kazu: get(keyOf("kazu", w), {}), moji: get(keyOf("moji", w), {}), tsuri: {} };
+  const mine = () => Object.fromEntries(WHO.map(w => { const t = blank(w, get(keyOf("tsuri", w), {})), r = { kazu: get(keyOf("kazu", w), {}), moji: get(keyOf("moji", w), {}), ach: get(keyOf("ach", w), {}), tsuri: {} };
     AGES.forEach(a => { const g = {}; Object.entries(t[a].got).forEach(([id, x]) => { const n = x.n - fishOf(S.others, w, a, id)[0]; if (n > 0) g[id] = [n, x.max]; }); r.tsuri[a] = { got: g, seen: t[a].seen }; });
     return [w, r]; }));
   const hooks = {};
@@ -55,12 +56,12 @@ window.Family = (() => {
     Object.entries(fields).forEach(([k, v]) => { const m = /^([dk])_([a-z0-9]{8})$/.exec(k); if (!m || m[2] === S.dev || (m[1] === "d" && fields["k_" + m[2]])) return; try { const o = JSON.parse(v.stringValue); next[m[2]] = m[1] === "k" ? clean(o) : fromOld(o); } catch (e) {} });
     const all = Object.values(next); S.others = next;
     WHO.forEach(w => {
-      const k = own[w].kazu, j = own[w].moji, t = blank(w, get(keyOf("tsuri", w), {}));
-      all.forEach(d => { Object.entries(d[w].kazu).forEach(([id, v]) => k[id] = Math.max(k[id] || 0, v)); Object.assign(j, d[w].moji); });
+      const k = own[w].kazu, j = own[w].moji, h = own[w].ach, t = blank(w, get(keyOf("tsuri", w), {}));
+      all.forEach(d => { Object.entries(d[w].kazu).forEach(([id, v]) => k[id] = Math.max(k[id] || 0, v)); Object.assign(j, d[w].moji); Object.assign(h, d[w].ach); });
       AGES.forEach(a => { const ids = new Set([...Object.keys(own[w].tsuri[a].got), ...Object.keys(t[a].got), ...all.flatMap(d => Object.keys(d[w].tsuri[a].got))]);
         ids.forEach(id => { const me = own[w].tsuri[a].got[id] || [0, 0], o = fishOf(next, w, a, id), n = me[0] + o[0]; if (n) t[a].got[id] = { n, max: Math.max(me[1], o[1]) }; else delete t[a].got[id]; });
         all.forEach(d => Object.assign(t[a].seen, d[w].tsuri[a].seen)); });
-      put(keyOf("kazu", w), k); put(keyOf("moji", w), j); put(keyOf("tsuri", w), t);
+      put(keyOf("kazu", w), k); put(keyOf("moji", w), j); put(keyOf("ach", w), h); put(keyOf("tsuri", w), t);
     });
     put(SK, S); if (who) Object.keys(hooks).forEach(app => hooks[app](get(keyOf(app, who), {})));
   }
@@ -86,6 +87,11 @@ window.Family = (() => {
     }
     return true;
   }
+
+  /* 実績の印。mark("g-…","s-…") で付け、has で調べる。消すことはない */
+  const has = k => !!who && !!get(keyOf("ach", who), {})[k];
+  function mark(...ks) { if (!who) return; const h = get(keyOf("ach", who), {}); if (ks.every(k => h[k])) return; ks.forEach(k => h[k] = 1); put(keyOf("ach", who), h); touch(); }
+  const data = app => who ? get(keyOf(app, who), {}) : {};
 
   /* ---- 画面 ---- */
   const MSG = { "": "たしかめています…", ok: "つながっています", off: "いまは つながりません。あそんだ記録は この端末に残り、あとで送ります", ng: "つなぎ先が見つかりません。リンクを確かめてください" };
@@ -132,6 +138,6 @@ window.Family = (() => {
   addEventListener("pageshow", e => { if (!e.persisted) return; let w = null; try { w = sessionStorage.getItem("kids-who"); } catch (x) {} if (w !== who) location.reload(); });   // 「もどる」で前の子の画面に戻ったとき
   const start = () => { if (!who) choose(); paint(); now(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
-  return { get who() { return who; }, get age() { return who ? KIDS[who].age : 3; }, get state() { return state; }, linked,
+  return { get who() { return who; }, get age() { return who ? KIDS[who].age : 3; }, get state() { return state; }, get name() { return who ? KIDS[who].name : ""; }, linked, has, mark, data,
     key: app => who ? keyOf(app, who) : `kids2-${app}-none`, on: (app, fn) => hooks[app] = fn, touch, now, link, choose, share, pick: pickKid };
 })();
