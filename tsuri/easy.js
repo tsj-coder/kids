@@ -87,7 +87,7 @@ const K = {
   finish(f) {
     show("s-got"); $("#s-got").scrollTop = 0; $("#s-got").classList.remove("rare"); ++gotSeq;
     $("#got").innerHTML = `<h2>${P.friend ? f.kana + "に あえた！" : "おおもの！ " + f.kana}</h2><div class="measure"${narrow(f)}><img src="img/${f.id}.webp" alt=""></div>${this.isNew ? '<span class="new">ずかんに とうろく！</span>' : ""}<div class="fact"></div><div class="row"><button class="big" id="again">もういちど</button><button class="big sub" id="gp">ばしょを かえる</button><button class="big sub" id="gz">ずかん</button></div>`;
-    $(".fact").textContent = f.fact; Sound.play("clear"); say(`${f.kana}！ ${f.fact}`); gotButtons(); const q = gotSeq; if (this.isNew) praise(() => q === gotSeq && $("#s-got").classList.contains("on"));
+    $(".fact").textContent = f.fact; Sound.play("clear"); say(`${f.kana}！ ${f.fact}`); gotButtons(f); const q = gotSeq; if (this.isNew) praise(() => q === gotSeq && $("#s-got").classList.contains("on"));
   },
 
   /* ---- 時間を進める ---- */

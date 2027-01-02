@@ -189,7 +189,7 @@
 <script src="../family.js?v=7"></script>
 <script src="sound.js?v=3"></script>
 <script src="fish.js?v=3"></script>
-<script src="easy.js?v=5"></script>
+<script src="easy.js?v=6"></script>
 <script src="rhythm.js?v=5"></script>
 <script>
 "use strict";
@@ -201,10 +201,11 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + 
 const FISH = window.FISH, byId = id => FISH.find(f => f.id === id);
 const BLUE = 2;                       // unit がこれなら小さいブロック（青）
 const RARE = .1;                      // まぼろしが まざる確率（1回の つりごと）
-const PAGES = () => young() ? PLACES : [...PLACES, window.RAREPAGE], allKinds = () => young() ? FISH.filter(f => f.at !== "rare").length : FISH.length;
+const PAGES = () => young() && !gotIn("rare") ? PLACES : [...PLACES, window.RAREPAGE], allKinds = () => young() ? FISH.filter(f => f.at !== "rare").length : FISH.length;
 const home = f => f.home || f.at;
 const PLACES = window.PLACES; let P = PLACES[0];          // いまの 場所
-const inPlace = id => FISH.filter(f => f.at === id), gotIn = id => inPlace(id).filter(f => me().got[f.id]).length;
+const inPlace = id => FISH.filter(f => f.at === id), gotIn = id => inPlace(id).filter(recOf).length;
+const recOf = f => (f.at === "rare" ? DB[6] : me()).got[f.id];      // まぼろしは 6さいの つりでしか つれない。つったものは、3さいに 切りかえても ずかんと水そうに 出す
 const meters = cm => cm < 100 ? `${cm}センチ` : `${Math.floor(cm / 100)}メートル${cm % 100 ? `${cm % 100}センチ` : ""}`;
 const unitWord = f => home(f) === "kujira" ? "とう" : "ひき";
 
@@ -214,6 +215,9 @@ let DB = { age: FAM ? FAM.age : 3, 3: { got: {}, seen: {} }, 6: { got: {}, seen:
 try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d[3] && d[6]) DB = d; } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} if (FAM) FAM.touch(); };
 if (FAM) FAM.on("tsuri", d => { if (!d[3] || !d[6]) return; DB[3] = d[3]; DB[6] = d[6]; if ($("#s-home").classList.contains("on")) renderHome(); });
+/* 別の画面で つった分を、古い記録で 消さないように 読みなおす（「もどる」で 前の画面が そのまま出たときと、2つ開いているとき） */
+const reread = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d[3] && d[6]) { DB[3] = d[3]; DB[6] = d[6]; if ($("#s-home").classList.contains("on")) renderHome(); } } catch (e) {} };
+addEventListener("pageshow", e => { if (e.persisted) reread(); }); addEventListener("storage", e => { if (e.key === KEY) reread(); });
 const me = () => DB[DB.age], kinds = () => Object.keys(me().got).length;
 const total = () => Object.values(me().got).reduce((s, g) => s + g.n, 0);
 const young = () => DB.age === 3;
@@ -314,7 +318,7 @@ function goPlace(p) {
 }
 /* ずかんと 水そうの、場所の きりかえ */
 let tab = "kawa";
-function tabs(el, pick) { el.innerHTML = ""; el.classList.toggle("seven", !young()); PAGES().forEach(p => { const b = document.createElement("button"); b.className = (p.id === tab ? "on" : "") + (p.id === "rare" ? " rr" : ""); b.innerHTML = `${p.name}<small>${gotIn(p.id)} / ${inPlace(p.id).length}</small>`; b.onclick = () => { tab = p.id; Sound.play("tap"); pick(); }; el.append(b); }); }
+function tabs(el, pick) { el.innerHTML = ""; el.classList.toggle("seven", PAGES().length > 6); PAGES().forEach(p => { const b = document.createElement("button"); b.className = (p.id === tab ? "on" : "") + (p.id === "rare" ? " rr" : ""); b.innerHTML = `${p.name}<small>${gotIn(p.id)} / ${inPlace(p.id).length}</small>`; b.onclick = () => { tab = p.id; Sound.play("tap"); pick(); }; el.append(b); }); }
 $("#to-zukan").onclick = () => { Sound.play("tap"); tab = P.id; renderZukan(); show("s-zukan"); };
 $("#to-tank").onclick = () => { Sound.play("tap"); tab = P.id; show("s-tank"); };
 $("#odai").onclick = () => K.ask();
@@ -541,8 +545,8 @@ function loop(ts) {
 /* ==== つれたあと：名前 → 図鑑 ==== */
 let gotSeq = 0;
 const narrow = f => asp(f) > .62 && asp(f) <= 1.5 ? ` style="width:min(100%, ${Math.round(300 / asp(f))}px, ${Math.round(40 / asp(f))}vh)"` : "";      // せの高い生き物は、はばを せまくして 1画面に入れる
-function gotButtons() {
-  $("#again").onclick = () => { Sound.play("start"); hush(); startTrip(); }; $("#gz").onclick = () => { Sound.play("tap"); hush(); tab = P.id; renderZukan(); show("s-zukan"); }; $("#gp").onclick = () => { Sound.play("tap"); hush(); renderPlaces(); show("s-place"); };
+function gotButtons(f) {      // ずかんは、いま つった生き物の ページを開く（まぼろしは「まぼろし」のページ）
+  $("#again").onclick = () => { Sound.play("start"); hush(); startTrip(); }; $("#gz").onclick = () => { Sound.play("tap"); hush(); tab = f.at; renderZukan(); show("s-zukan"); }; $("#gp").onclick = () => { Sound.play("tap"); hush(); renderPlaces(); show("s-place"); };
 }
 function praise(live, f) {       // その場所を ぜんぶ あつめたとき
   if (!f ? gotIn(P.id) === inPlace(P.id).length : gotIn(f.at) === inPlace(f.at).length) setTimeout(() => live() && say(kinds() === allKinds() ? "すごい！ ずかんが ぜんぶ うまったよ！" : `すごい！ ${f && f.at === "rare" ? "まぼろし" : P.name}は、ぜんぶ みつけたよ！`), 7000);
@@ -575,7 +579,7 @@ function gotFish(p) {
     gq.innerHTML = `${isNew ? '<span class="new">ずかんに とうろく！</span>' : best ? '<span class="new">じぶんの さいこう きろく！</span>' : ""}<p class="len">ながさ <b>${meters(p.cm)}</b></p><div class="fact"></div><div class="row"><button class="big" id="again">もういちど</button><button class="big sub" id="gp">ばしょを かえる</button><button class="big sub" id="gz">ずかん</button></div>`;
     $(".fact").textContent = f.fact; if (isNew || best) Sound.play("clear");
     say((isNew ? "ずかんに とうろく。" : best ? "さいこう きろく。" : "") + f.fact);
-    gotButtons();
+    gotButtons(f);
     if (isNew) praise(live, f);
   }
   old && old.n >= 2 ? finish() : name6();
@@ -585,7 +589,7 @@ function gotFish(p) {
 function renderZukan() {
   $("#zcount").textContent = `${kinds()} / ${allKinds()}`; const z = $("#zgrid"); z.innerHTML = ""; z.scrollTop = 0; tabs($("#ztabs"), renderZukan);
   inPlace(tab).forEach(f => {
-    const got = me().got[f.id], seen = me().seen[f.id], b = document.createElement("button"); b.className = "card" + (got ? "" : seen ? " seen" : " un") + (f.rar === 5 ? " myth" : f.rar >= 3 ? " rare" : "");
+    const got = recOf(f), seen = (f.at === "rare" ? DB[6] : me()).seen[f.id], b = document.createElement("button"); b.className = "card" + (got ? "" : seen ? " seen" : " un") + (f.rar === 5 ? " myth" : f.rar >= 3 ? " rare" : "");
     b.innerHTML = got ? `<span class="im"><img src="img/${f.id}.webp" alt=""></span><b${label(f).length > 8 ? ' style="font-size:14px"' : ""}>${label(f)}</b><small>${young() ? "" : `${meters(got.max * f.unit)}・`}${got.n}${unitWord(f)}</small>${!young() && FAM && FAM.has("s-" + f.id) ? `<span class="rk S s">S</span>` : ""}` : seen ? `<span class="im"><img src="img/${f.id}.webp" alt=""></span><b>？？？</b><small>${f.kuse}</small>` : `<span class="im">？</span><b>？？？</b><small>${f.rar === 5 ? PLACES.find(p => p.id === f.home).name : f.rar === 4 ? "ここの ぬし" : f.rar === 3 ? "めったに いない" : "まだ あってない"}</small>`;
     b.onclick = () => { Sound.play("tap"); if (got) detail(f, got); else say(seen ? "にげられちゃった。つぎは がんばろう" : "まだ あっていないよ"); }; z.append(b);
   });
@@ -604,8 +608,8 @@ function startTank() {
   tank.on = true; tabs($("#ttabs"), startTank); fitTank(); tank.fish = []; const at = tab; loadPlace(at).then(() => { if (tank.on && tab === at) fillTank(); });
 }
 function fillTank() {
-  const ids = inPlace(tab).map(f => f.id).filter(id => me().got[id]);
-  tank.fish = ids.map((id, i) => { const f = byId(id), cm = me().got[id].max * f.unit; return { f, len: Math.min(tank.w, tank.h * 1.1) * grow(cm, .14, .28, .05) * slim(f), x: R(.15, .85) * tank.w, y: lerp(.14, .8, (i + .5) / ids.length) * tank.h, dir: pick([-1, 1]), v: R(16, 34) * f.sp, ph: R(0, 6), dash: 0 }; });
+  const ids = inPlace(tab).filter(recOf).map(f => f.id);
+  tank.fish = ids.map((id, i) => { const f = byId(id), cm = recOf(f).max * f.unit; return { f, len: Math.min(tank.w, tank.h * 1.1) * grow(cm, .14, .28, .05) * slim(f), x: R(.15, .85) * tank.w, y: lerp(.14, .8, (i + .5) / ids.length) * tank.h, dir: pick([-1, 1]), v: R(16, 34) * f.sp, ph: R(0, 6), dash: 0 }; });
   if (!ids.length) say("つった さかなが、ここで およぐよ"); drawTank(0);
 }
 function drawTank(dt) {
