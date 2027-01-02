@@ -28,7 +28,7 @@
   /* にわ */
   #stage { position: fixed; left: 0; right: 0; top: 0; bottom: calc(var(--tray) + env(safe-area-inset-bottom)); z-index: 1; touch-action: none; }
   body.drag #stage { z-index: 6; }
-  #bg { position: absolute; inset: 0; overflow: hidden; background: #cfeeff; } #bg img { position: absolute; left: 0; bottom: 0; transform-origin: 0 100%; }
+  #bg { position: absolute; inset: 0; overflow: hidden; background: #cfeeff; } #bgw { position: absolute; left: 0; bottom: 0; display: flex; } #bgw img { flex: none; display: block; margin-right: -1px; }
   #world { position: absolute; left: 0; top: 0; }
   .o { position: absolute; left: 0; top: 0; touch-action: none; }
   .o > img { display: block; width: 100%; transform-origin: 50% 100%; }
@@ -41,7 +41,7 @@
   @keyframes pop { 30% { transform: scale(1.1,.86); } 65% { transform: scale(.96,1.05); } }
   @keyframes hop { 40% { transform: translateY(-16%); } }
   @keyframes shake { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
-  #axe { position: absolute; left: 0; top: 0; z-index: 4000; pointer-events: none; } #axe img { display: block; width: 100%; transform-origin: 30% 95%; animation: axe .28s; }
+  .tl { position: absolute; left: 0; top: 0; z-index: 4000; pointer-events: none; } #world .tl img { display: block; width: 100%; transform-origin: 30% 95%; animation: axe .28s; }
   @keyframes axe { 0% { transform: rotate(40deg); } 60% { transform: rotate(-35deg); } 100% { transform: rotate(10deg); } }
   .fly { position: fixed; z-index: 30; width: 64px; left: 0; top: 0; pointer-events: none; transition: transform .7s cubic-bezier(.4,-.3,.7,1); }
 
@@ -50,6 +50,15 @@
   #goal img { width: 40px; height: 40px; object-fit: contain; flex: none; } #goal span { word-break: keep-all; overflow-wrap: anywhere; }
   #msg { position: fixed; z-index: 60; left: 50%; top: 36%; transform: translate(-50%,-50%); background: #fff; border-radius: 24px; padding: 12px 24px; font-size: 21px; font-weight: 800; box-shadow: 0 6px 24px rgba(74,52,36,.25); pointer-events: none; opacity: 0; transition: opacity .2s; text-align: center; width: max-content; max-width: 90%; word-break: keep-all; overflow-wrap: anywhere; } #msg.on { opacity: 1; }
 
+  .o.stroll { transition: transform 2s linear; } .o.walk.stroll > img { animation: trot .36s infinite; } @keyframes trot { 50% { translate: 0 -5%; } }
+  .ghost { opacity: .3; pointer-events: none; } .spot.none > img { opacity: .38; } .plot.wet > img { filter: brightness(.86); }
+  .need { position: absolute; left: 50%; top: -14%; transform: translateX(-50%); width: 62px; height: 62px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 rgba(74,52,36,.2); pointer-events: none; animation: nudge 1.6s infinite; } .need img { max-width: 70%; max-height: 70%; }
+  .go { position: fixed; z-index: 3; top: 46%; width: 46px; height: 64px; background: rgba(255,255,255,.8); font-size: 20px; color: #6b4a2f; } #go-l { left: 0; border-radius: 0 20px 20px 0; } #go-r { right: 0; border-radius: 20px 0 0 20px; }
+  #tabs { display: flex; gap: 6px; background: rgba(255,255,255,.75); border-radius: 26px; padding: 4px; } .tab { display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 12px; border-radius: 23px; background: none; font-size: 16px; font-weight: 700; } .tab img { width: 34px; height: 36px; object-fit: contain; } .tab.on { background: var(--sun); } .tab.lock img { filter: grayscale(1); opacity: .5; }
+  #side { position: fixed; z-index: 3; right: 10px; top: calc(84px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 10px; } .sb { position: relative; width: 62px; height: 62px; padding: 0; border-radius: 20px; background: rgba(255,255,255,.95); box-shadow: 0 3px 0 rgba(74,52,36,.2); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; } .sb img { width: 38px; height: 38px; object-fit: contain; } .sb.fc img { border-radius: 50%; } .sb.bx { animation: nudge 1.4s infinite; } .sb.bx img { width: 50px; height: 50px; } .sb i { position: absolute; right: -6px; top: -6px; min-width: 26px; height: 26px; border-radius: 13px; background: #e4573d; color: #fff; font: 800 16px/26px sans-serif; }
+  #visit { position: fixed; z-index: 2; left: 50%; transform: translateX(-50%); top: calc(78px + env(safe-area-inset-top)); display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 99px; padding: 5px 18px 5px 6px; font-size: 17px; font-weight: 800; white-space: nowrap; box-shadow: 0 3px 0 rgba(74,52,36,.15); } #visit img { width: 42px; height: 42px; border-radius: 50%; }
+  #guest { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; height: calc(var(--tray) + env(safe-area-inset-bottom)); padding: 0 10px env(safe-area-inset-bottom); background: #9fc4d8; border-top: 5px solid #7ba6bd; display: flex; align-items: center; justify-content: center; gap: clamp(6px,2vw,16px); } #guest .big { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px clamp(8px,2.4vw,22px); font-size: clamp(14px,3.9vw,20px); white-space: normal; word-break: keep-all; line-height: 1.25; } #guest img { width: 34px; height: 34px; object-fit: contain; }
+  #goal.mini { left: 8px; right: auto; margin: 0; padding: 4px; } #goal.mini span { display: none; }
   /* もちもの */
   #tray { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; height: calc(var(--tray) + env(safe-area-inset-bottom)); padding: 0 12px env(safe-area-inset-bottom); background: var(--wood); border-top: 5px solid var(--wood2); display: flex; align-items: center; gap: 12px; }
   #bag { flex: 1; min-width: 0; height: 86px; display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; touch-action: none; background: rgba(255,255,255,.28); border-radius: 18px; padding: 5px; } #bag::-webkit-scrollbar { display: none; }
@@ -64,16 +73,23 @@
   /* さぎょうだい */
   #bench { position: fixed; inset: 0; z-index: 20; background: linear-gradient(#fff3dc, #f6dfb9); display: flex; flex-direction: column; padding: calc(10px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom)); overflow: auto; gap: 10px; }
   #bench .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; } #bench h2 { margin: 0; font-size: 21px; }
-  #cards { display: flex; gap: 10px; justify-content: center; }
-  .card { width: min(22%, 104px); background: #fff; border-radius: 18px; padding: 6px 4px 5px; border: 4px solid transparent; font-size: 15px; font-weight: 700; box-shadow: 0 3px 0 var(--line); } .card .p { height: 52px; display: flex; align-items: center; justify-content: center; } .card img { max-width: 84%; max-height: 52px; }
+  #cards, .sc { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; flex: none; padding: 8px; margin: 0 -8px; position: relative; } #cards::before, #cards::after, .sc::before, .sc::after { content: ""; margin: auto; } #cards::-webkit-scrollbar, .sc::-webkit-scrollbar { display: none; } .sc p { margin: 0; font-size: 15px; font-weight: 700; }
+  #pair { display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 12px 0 6px; border-radius: 24px; background: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 3px 0 rgba(74,52,36,.2); white-space: nowrap; } #pair img { width: 34px; height: 34px; border-radius: 50%; opacity: .45; } #pair img + img { margin-left: -12px; } #pair.on { background: var(--sun); } #pair.on img { opacity: 1; }
+  .card { flex: none; width: 88px; white-space: nowrap; letter-spacing: -.5px; background: #fff; border-radius: 18px; padding: 6px 4px 5px; border: 4px solid transparent; font-size: 13px; font-weight: 700; box-shadow: 0 3px 0 var(--line); } .card .p { height: 52px; display: flex; align-items: center; justify-content: center; } .card img { max-width: 84%; max-height: 52px; }
   .card.on { border-color: #5b8def; } .card.yet img { filter: brightness(0); opacity: .32; }
   #how { min-height: 30px; text-align: center; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; } #how img { height: 30px; max-width: 52px; object-fit: contain; }
   #dai { flex: 1 0 168px; max-height: 300px; background: var(--wood); border-bottom: 12px solid var(--wood2); border-radius: 22px; display: flex; align-items: center; justify-content: center; gap: clamp(5px,1.6vw,14px); padding: 10px; position: relative; font-size: 24px; font-weight: 800; }
   .slot { width: clamp(54px, 15.5vw, 104px); height: clamp(54px, 15.5vw, 104px); border-radius: 18px; background: rgba(255,255,255,.35); border: 3px dashed rgba(255,255,255,.85); padding: 6px; display: flex; align-items: center; justify-content: center; } .slot.f { background: var(--paper); border-style: solid; } .slot img { max-width: 100%; max-height: 100%; } .slot.t { border-radius: 50%; }
   .row { display: flex; align-items: center; justify-content: center; gap: 12px; } .row > span { font-size: 14px; font-weight: 700; width: 4.2em; text-align: right; }
-  .mat { position: relative; width: 82px; background: #fff; border-radius: 18px; padding: 6px 4px 4px; font-size: 14px; font-weight: 700; box-shadow: 0 4px 0 var(--line); } .mat .p { height: 46px; display: flex; align-items: center; justify-content: center; } .mat img { max-width: 86%; max-height: 46px; } .mat.no { opacity: .45; } .mat.sel { outline: 4px solid #5b8def; }
+  .mat { position: relative; flex: none; width: 82px; white-space: nowrap; letter-spacing: -.5px; background: #fff; border-radius: 18px; padding: 6px 2px 4px; font-size: 13px; font-weight: 700; box-shadow: 0 4px 0 var(--line); } .mat .p { height: 46px; display: flex; align-items: center; justify-content: center; } .mat img { max-width: 86%; max-height: 46px; } .mat.no { opacity: .45; } .mat.sel { outline: 4px solid #5b8def; }
   .glow { animation: glow 1s infinite; } @keyframes glow { 50% { box-shadow: 0 0 0 7px #ffd23d; } }
-  #do { align-self: center; min-width: 220px; }
+  #do { align-self: center; min-width: 220px; flex: none; }
+  .tl.hot { animation: hot .5s infinite; } @keyframes hot { 50% { transform: scale(1.04); filter: brightness(1.12); } }
+  #panel { position: fixed; inset: 0; z-index: 40; background: rgba(70,46,24,.6); display: flex; align-items: center; justify-content: center; padding: 14px; } #panel > div { background: var(--paper); border-radius: 28px; padding: 16px; width: min(620px, 100%); max-height: 100%; overflow: auto; text-align: center; } #panel .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; position: sticky; top: 0; z-index: 1; } #panel h3 { margin: 0; font-size: 20px; text-align: left; word-break: keep-all; overflow-wrap: anywhere; } #panel p { font-size: 16px; font-weight: 700; margin: 8px 0; word-break: keep-all; overflow-wrap: anywhere; } #panel .q { font-size: 21px; } #panel .hero { height: min(150px, 28vh); max-width: 80%; object-fit: contain; } #panel .row { flex-wrap: wrap; } #panel .cn { display: flex; align-items: center; justify-content: center; gap: 6px; } .cn img { width: 30px; }
+  .gd { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; margin: 10px 0 14px; } .ti { background: #fff; border-radius: 18px; padding: 8px 4px; font-size: 14px; font-weight: 700; box-shadow: 0 4px 0 var(--line); word-break: keep-all; overflow-wrap: anywhere; } .ti .p { height: 58px; display: flex; align-items: center; justify-content: center; } .ti .p img { max-width: 86%; max-height: 58px; } .ti small { display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 16px; color: #8a5a2c; } .ti small img { width: 22px; }
+  .steps { display: flex; gap: 8px; margin-top: 10px; } .steps span { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; border-radius: 16px; padding: 6px 2px; border: 4px solid transparent; opacity: .35; } .steps .ok { opacity: 1; } .steps .now { opacity: 1; border-color: #5b8def; } .steps img { display: block; width: 92%; height: 70px; object-fit: contain; margin: 0 auto 2px; }
+  .zk { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; margin-top: 10px; } .zk button { background: #fff; border-radius: 16px; padding: 8px; box-shadow: 0 3px 0 var(--line); font-weight: 700; } .zk b { display: block; font-size: 15px; } .zk span { display: flex; align-items: center; justify-content: center; gap: 2px; height: 44px; } .zk img { flex: 0 1 42px; min-width: 0; width: 42px; max-height: 40px; object-fit: contain; } .zk .yet img { filter: brightness(0); opacity: .3; }
+  @media (max-width: 760px) { .wide, .tab span { display: none; } .tab { padding: 0 8px; } .bar { gap: 6px; } .bar .ico { padding: 0 12px; } #side { top: calc(150px + env(safe-area-inset-top)); } #bench h2 { display: none; } #bench .ico { padding: 0 12px; font-size: 15px; white-space: nowrap; } .go { top: 62%; } }
 
   /* こする・たたく、できあがり */
   #work, #done { position: fixed; inset: 0; z-index: 25; background: rgba(70,46,24,.72); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; color: #fff; text-align: center; padding: 16px; }
@@ -86,221 +102,47 @@
 
   @media (max-height: 480px) {
     :root { --tray: 84px; } #bag { height: 66px; } .chip { width: 58px; height: 56px; } #make { min-height: 50px; padding: 5px 14px 5px 10px; }
-    #goal { top: calc(12px + env(safe-area-inset-top)); font-size: 14px; max-width: 42%; }
-    #bench { gap: 6px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto 1fr; column-gap: 14px; } #bench .top { grid-column: 1 / 3; } #dai { grid-area: 2 / 2 / 5 / 3; max-height: none; align-self: stretch; flex-wrap: wrap; padding-bottom: 76px; } #do { grid-area: 2 / 2 / 5 / 3; align-self: end; justify-self: center; margin-bottom: 22px; z-index: 1; min-width: 190px; } #how { grid-column: 1; }
-    .card .p { height: 36px; } .card img { max-height: 36px; } .card { font-size: 13px; padding: 3px; } .row { gap: 8px; } .row > span { width: 3.6em; font-size: 12px; } .mat { width: 72px; } .mat .p { height: 34px; } .mat img { max-height: 34px; } .slot { width: 56px; height: 56px; } #tools, #mats { grid-column: 1; }
+    #goal, #visit { top: calc(74px + env(safe-area-inset-top)); font-size: 14px; } #goal { left: 12px; right: auto; margin: 0; max-width: calc(100% - 264px); } #side { top: calc(74px + env(safe-area-inset-top)); gap: 6px; flex-direction: row-reverse; } .go { top: 44%; } .sb { width: 52px; height: 52px; } .sb img { width: 30px; height: 30px; } #guest .big { min-height: 50px; }
+    #bench { gap: 2px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto auto 1fr; column-gap: 14px; } #bench > * { min-width: 0; } #bench .top { grid-column: 1 / 3; } #dai { grid-area: 2 / 2 / 6 / 3; max-height: none; align-self: stretch; flex-wrap: wrap; padding-bottom: 76px; } #do { grid-area: 2 / 2 / 6 / 3; align-self: end; justify-self: center; margin-bottom: 22px; z-index: 1; min-width: 190px; } #how { grid-column: 1; }
+    .card .p { height: 36px; } .card img { max-height: 36px; } .card { font-size: 12px; padding: 3px; width: 78px; } .row { gap: 8px; } .sc, #cards { padding: 5px 8px; } .mat { width: 72px; } .mat .p { height: 34px; } .mat img { max-height: 34px; } .slot { width: 56px; height: 56px; } #tools, #mats { grid-column: 1; }
     #done > div { display: grid; grid-template-columns: 150px 1fr; width: min(600px, 100%); column-gap: 14px; align-items: center; padding: 12px; } #done img { grid-row: 1 / 5; max-width: 150px; }
   }
   @media (prefers-reduced-motion: reduce) { .chip.first, .glow { animation: none; } .glow { box-shadow: 0 0 0 7px #ffd23d; } }
 </style>
 </head>
 <body>
-<div id="stage"><div id="bg"><img src="img/bg.webp" alt=""></div><div id="world"></div></div>
-<div class="bar"><a class="ico" href="../">← アプリえらび</a><span class="sp"></span><button data-who hidden></button><button class="ico" id="snd"></button></div>
+<div id="stage"><div id="bg"><div id="bgw"></div></div><div id="world"></div></div>
+<button class="go" id="go-l" aria-label="ひだりへ" hidden>◀</button><button class="go" id="go-r" aria-label="みぎへ" hidden>▶</button>
+<div class="bar"><a class="ico" href="../" aria-label="アプリえらびに もどる">←<span class="wide"> アプリえらび</span></a><div id="tabs"></div><span class="sp"></span><button data-who hidden></button><button class="ico" id="snd"></button></div>
 <button id="goal" hidden><img alt=""><span></span></button>
+<div id="side"></div>
+<div id="visit" hidden><img alt=""><span></span></div>
+<div id="guest" hidden><button class="big" id="back">← じぶんの にわ</button><button class="big sub" id="gift"><img src="../wish/present.webp" alt="">おくりもの</button><button class="big sub" id="mo"></button></div>
 <div id="tray"><div id="bag"></div><button class="big" id="make"><img src="img/kana.webp" alt="">つくる</button></div>
 
 <div id="bench" hidden>
-  <div class="top"><button class="ico" id="bench-x">← にわへ</button><h2>さぎょうだい</h2><button class="ico" id="snd2"></button></div>
+  <div class="top"><button class="ico" id="bench-x" aria-label="にわに もどる">←<span class="wide"> にわへ</span></button><h2>さぎょうだい</h2><button id="pair"></button><button class="ico" id="zukan">ずかん</button><button class="ico" id="snd2"></button></div>
   <div id="cards"></div>
   <div id="how"></div>
   <div id="dai"></div>
-  <div class="row" id="tools"></div>
-  <div class="row" id="mats"></div>
+  <div class="sc" id="tools"></div>
+  <div class="sc" id="mats"></div>
   <button class="big" id="do">つくる！</button>
 </div>
 <div id="work" hidden><p></p><div id="pad"></div><div id="pg"><i></i></div></div>
 <div id="done" hidden><div role="dialog" aria-modal="true"></div></div>
+<div id="panel" hidden></div>
 <div id="msg" role="status"></div>
 
-<script src="../family.js?v=6"></script>
-<script src="sound.js?v=1"></script>
-<script src="mono.js?v=1"></script>
-<script src="kura.js?v=1"></script>
-<script>
-"use strict";
-const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), M = window.Mono, I = M.ITEMS, src = k => `img/${k}.webp`;
-const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-const FAM = window.Family, KID = FAM && FAM.who ? FAM.who : "", KEY = FAM ? FAM.key("niwa") : "kids-niwa-v1";
-const today = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
-const ku = window.Kura(localStorage, KEY, { kid: KID, today }), D = ku.d;
-Sound.attach($("#snd")); Sound.attach($("#snd2"));
-function say(t) { if (!("speechSynthesis" in window) || !Sound.on) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t), v = Voice.pick("ja"); u.lang = "ja-JP"; u.rate = .95; if (v) u.voice = v; u.pitch = Voice.isLow(v) ? 1.6 : 1.15; Sound.duck(Math.max(1500, t.length * 180)); speechSynthesis.speak(u); }
-let msgT = 0; function msg(t, sp) { const m = $("#msg"); m.textContent = t; m.classList.add("on"); clearTimeout(msgT); msgT = setTimeout(() => m.classList.remove("on"), 2400); if (sp !== "") say(sp || t); }
-
-/* ==== にわ ====
-   庭の中の位置は 1500×1000 の目もり。k は画面1pxとの比、cam は左へ、camY は上へ どれだけ ずらして見ているか（上下は 横向きのスマホだけ） */
-const world = $("#world"), els = {}, CH = {}; let k = 1, cam = 0, camY = 0, SW = 0, SH = 0;
-const POSE = { stand: { h: 200 }, sit: { h: 185, dy: 16 }, sleep: { w: 250, dy: 0 }, eat: { h: 185 } };
-function fit() {
-  const r = $("#stage").getBoundingClientRect(); SW = r.width; SH = r.height; const mid = (cam + SW / 2) / k; k = Math.max(SH / M.H, SW / M.W);
-  const b = $("#bg img"); b.style.width = M.W * k + "px"; b.style.height = M.H * k + "px"; fit.ok ? pan(mid * k - SW / 2) : pan((M.W * k - SW) / 2); fit.ok = 1; drawAll();
-}
-const baseY = () => SH - M.H * k + camY;                  // 庭の上のはし
-function pan(x, y = camY) { cam = clamp(x, 0, Math.max(0, M.W * k - SW)); camY = clamp(y, 0, Math.max(0, M.H * k - SH)); world.style.transform = `translate3d(${-cam}px,${baseY()}px,0)`; $("#bg img").style.transform = `translate3d(${-cam}px,${camY}px,0)`; }
-const toW = e => [(e.clientX + cam) / k, (e.clientY - baseY()) / k];
-function at(e, x, y, z) { e._x = x; e._y = y; e.style.transform = `translate3d(${x * k}px,${y * k}px,0) translate(-50%,-100%)`; if (z != null) e.style.zIndex = Math.round(z); }
-function make(cls, img, w) { const e = el("div", "o " + cls, `<img src="${src(img)}" alt="">`); e._w = w; world.append(e); return e; }
-const size = e => { if (e._w) e.style.width = e._w * k + "px"; };
-const anim = (e, c) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); setTimeout(() => e.classList.remove(c), 420); };
-const zOf = v => v[3] && D.put[v[3]] ? D.put[v[3]][2] + 1 : v[2];
-
-function drawItem(id) {
-  const v = D.put[id]; let e = els[id]; if (!v) { if (e) e.remove(); delete els[id]; return; }
-  if (!e) { e = els[id] = make("item", v[0], I[v[0]].w); e._id = id; }
-  size(e); at(e, v[1], v[2], zOf(v));
-}
-function drawChara(w, eating) {
-  const c = D.chara[w], pose = eating ? "eat" : c.pose, p = POSE[pose]; let e = CH[w]; if (!e) { e = CH[w] = make("chara", `${w}-stand`, 0); e._chara = w; }
-  const im = e.firstChild, s = src(`${w}-${pose === "eat" ? "sit" : pose}`); if (im.getAttribute("src") !== s) im.src = s;
-  im.style.width = p.w ? "100%" : "auto"; im.style.height = p.h ? p.h * k + "px" : "auto"; e.style.width = p.w ? p.w * k + "px" : "";
-  e.classList.toggle("sleep", pose === "sleep"); e.classList.toggle("eat", pose === "eat");
-  const on = c.on && D.put[c.on], seat = on ? I[on[0]].seat : 0; at(e, c.x, c.y - seat + (on ? p.dy || 0 : 0), on ? on[2] + 2 : c.y);
-}
-const trees = M.TREES.map(([x, y], i) => { const e = make("tree", "ki", 330); e._tree = i; e._hit = 0; return e; });
-function drawTree(i) { const e = trees[i], g = ku.grown(i), [x, y] = M.TREES[i]; e._w = g ? 300 : 130; const s = src(g ? "ki" : "kabu"); if (e.firstChild.getAttribute("src") !== s) e.firstChild.src = s; size(e); at(e, x, y, y - 20); }
-function drawAll() { Object.keys({ ...els, ...D.put }).forEach(drawItem); Object.keys(M.CHARA).forEach(w => drawChara(w)); trees.forEach((_, i) => drawTree(i)); }
-
-/* ---- もちもの ---- */
-function drawBag() {
-  const b = $("#bag"), list = ku.bag(), sc = b.scrollLeft; b.innerHTML = list.length ? "" : `<p>${ku.left("maruta") ? "「つくる」で なにか つくろう" : "きを トントンすると、まるたが とれるよ"}</p>`;
-  list.forEach(([id, n], i) => { const c = el("button", "chip" + (i === 0 && !Object.keys(D.put).length ? " first" : ""), `<img src="${src(id)}" alt="${I[id].n}">${n > 1 ? `<i>${n}</i>` : ""}`); c._k = id; b.append(c); }); b.scrollLeft = sc;
-}
-
-/* ---- めあて ---- */
-const GOALS = [
-  { img: "risu-sit", t: () => KID === "oto" ? "しまりすを いすに すわらせよう" : "いすを つくって、しまりすを すわらせよう", ok: () => { const c = D.chara.risu; return c.pose === "sit"; } },
-  { img: "tsukue", t: () => "つくえを つくろう", ok: () => ku.known("tsukue") },
-];
-function drawGoal() { const g = GOALS[D.goal], b = $("#goal"); b.hidden = !g; if (!g) return; b.querySelector("img").src = src(g.img); b.querySelector("span").textContent = g.t(); }
-function checkGoal() { const g = GOALS[D.goal]; if (!g || !g.ok()) return; D.goal++; ku.save(); setTimeout(() => { Sound.play("clear"); Haptic.buzz("long"); msg("やったね！ めあて たっせい！"); setTimeout(drawGoal, 2400); }, 500); }
-$("#goal").onclick = () => { const g = GOALS[D.goal]; if (g) say(g.t()); };
-
-/* ---- さわる：引っぱる・庭をずらす・木を切る ----
-   いちどに 1本の指だけ。とちゅうで切れたら（pointercancel など）、記録のとおりに描きなおす */
-let H = null;
-function grab(e, o) { if (H) return; H = { id: e.pointerId, sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, ...o }; }
-$("#stage").addEventListener("pointerdown", e => {
-  if (H || e.button > 0) return; e.preventDefault(); const t = e.target.closest(".o"), [x, y] = toW(e);
-  if (t && t._id) grab(e, { kind: "item", e: t, ox: t._x - x, oy: t._y - y });
-  else if (t && t._chara) grab(e, { kind: "chara", e: t, ox: t._x - x, oy: t._y - y });
-  else grab(e, { kind: "pan", tree: t && t._tree != null ? t : null, cam, camY });
-});
-$("#bag").addEventListener("pointerdown", e => { const c = e.target.closest(".chip"); if (c && !(e.button > 0)) grab(e, { kind: "new", chip: c, k: c._k, bag: $("#bag").scrollLeft }); });
-/* 横へ すべらせたら「もちもの」を送る。上へ出たら 引っぱりだす（ななめに引いても 取りこぼさない） */
-const slide = () => { const b = $("#bag"), dx = H.lx - H.sx; if (H.kind !== "new" || b.scrollWidth <= b.clientWidth + 2 || !overTray() || (!H.slide && Math.abs(dx) < Math.abs(H.ly - H.sy) * 1.5)) return false; H.slide = true; b.scrollLeft = H.bag - dx; return true; };
-function lift() {
-  H.moved = true; if (H.kind === "pan") return;
-  if (H.kind === "new") { H.e = make("item", H.k, I[H.k].w); size(H.e); H.ox = 0; H.oy = 40 / k; H.chip.style.opacity = .35; say(I[H.k].n); }
-  H.e.classList.remove("fall"); H.e.classList.add("held"); H.e.style.zIndex = 5000; document.body.classList.add("drag"); Sound.play("tap");
-  /* つくえの上の物・すわっている子も いっしょに動く */
-  H.with = H.kind === "item" ? [...Object.entries(D.put).filter(([, v]) => v[3] === H.e._id).map(([id]) => els[id]), ...Object.entries(D.chara).filter(([, c]) => c.on === H.e._id).map(([w]) => CH[w])].map(x => { x.style.zIndex = 5001; x.classList.remove("fall"); return [x, x._x - H.e._x, x._y - H.e._y]; }) : [];
-  if (H.kind === "chara") { H.e.classList.remove("sleep", "eat"); const im = H.e.firstChild; im.src = src(`${H.e._chara}-stand`); im.style.width = "auto"; im.style.height = POSE.stand.h * k + "px"; H.e.style.width = ""; H.ox = 0; H.oy = Math.max(H.oy, 60); }
-}
-const overTray = () => H.ly > innerHeight - $("#tray").offsetHeight;
-function follow() {
-  const x = (H.lx + cam) / k + H.ox, y = (H.ly - baseY()) / k + H.oy; at(H.e, x, y); (H.with || []).forEach(([e, dx, dy]) => at(e, x + dx, y + dy));
-  document.body.classList.toggle("stow", H.kind === "item" && overTray());
-  let n = null; if (H.kind === "chara") { n = ku.seatAt(x, y, H.e._chara) || ku.foodAt(x, y); } else { const key = H.k || D.put[H.e._id][0]; n = ku.topAt(x, y, key, H.e._id); }
-  if (n !== H.near) { if (els[H.near]) els[H.near].classList.remove("near"); if (els[n]) els[n].classList.add("near"); H.near = n; }
-}
-addEventListener("pointermove", e => {
-  if (!H || e.pointerId !== H.id) return; H.lx = e.clientX; H.ly = e.clientY;
-  if (!H.moved) { if (Math.hypot(H.lx - H.sx, H.ly - H.sy) < 9 && !H.slide) return; if (slide()) return; lift(); }
-  if (H.kind === "pan") pan(H.cam - (H.lx - H.sx), H.camY + H.ly - H.sy); else follow();
-}, { passive: true });
-/* 画面のはしへ引っぱったら、庭をずらす */
-(function edge() { if (H && H.moved && H.kind !== "pan") { const d = H.lx < 44 ? -1 : H.lx > innerWidth - 44 ? 1 : 0; const u = H.ly < 30 ? 1 : H.ly > innerHeight - $("#tray").offsetHeight - 26 ? -1 : 0; if ((d || (u && M.H * k > SH + 1)) && !overTray()) { pan(cam + d * 7, camY + u * 5); follow(); } } requestAnimationFrame(edge); })();
-function letGo() { const h = H; H = null; if (els[h.near]) els[h.near].classList.remove("near"); document.body.classList.remove("drag", "stow"); if (h.chip) h.chip.style.opacity = ""; if (h.e) h.e.classList.remove("held"); return h; }
-function settle(e, snd = "knock") { anim(e, "pop"); Sound.play(snd); Haptic.buzz("short"); }
-function glide(list, draw) { list.forEach(e => e.classList.add("fall")); draw(); setTimeout(() => list.forEach(e => e.classList.remove("fall")), 260); }
-addEventListener("pointerup", e => {
-  if (!H || e.pointerId !== H.id) return; const tray = overTray(), h = letGo();
-  if (!h.moved) return h.slide ? 0 : tapped(h); if (h.kind === "pan") return;
-  const x = h.e._x, y = h.e._y;
-  if (h.kind === "chara") {
-    const w = h.e._chara, food = ku.foodAt(x, y); if (food && !ku.seatAt(x, y, w)) { ku.chara(w, x, y); return feed(w, food); }
-    glide([h.e], () => { ku.chara(w, x, y); drawChara(w); }); setTimeout(() => { settle(h.e); const p = D.chara[w].pose; if (p === "sit") say("すわったよ"); if (p === "sleep") say("おやすみなさい"); checkGoal(); }, 250); return;
-  }
-  const key = h.k || D.put[h.e._id][0];
-  if (tray) { if (h.kind === "new") h.e.remove(); else { const s = (h.with || []).map(w => w[0]); ku.stow(h.e._id); drawItem(h.e._id); glide(s, drawAll); Sound.play("start"); msg("しまったよ", ""); drawBag(); } return; }
-  /* 食べ物を キャラクターの からだの上で はなすと 食べる */
-  const mouth = I[key].use === "eat" && Object.keys(D.chara).find(w => { const c = CH[w]; return D.chara[w].pose !== "sleep" && Math.abs(c._x - x) < 75 && y < c._y + 20 && y > c._y - 190; });
-  const on = mouth ? null : ku.topAt(x, y, key, h.e._id);
-  if (h.kind === "new") { const id = ku.put(key, x, y, on); if (!id) { h.e.remove(); drawBag(); return msg("にわが いっぱいだよ。なにか しまってね"); } h.e._id = id; els[id] = h.e; drawBag(); } else ku.move(h.e._id, x, y, on);
-  if (mouth) return feed(mouth, h.e._id);
-  glide([h.e, ...(h.with || []).map(w => w[0])], drawAll); setTimeout(() => settle(h.e), 240);
-});
-const cancel = () => { if (!H) return; const h = letGo(); if (h.kind === "new" && h.e) h.e.remove(); drawAll(); };
-addEventListener("pointercancel", e => { if (H && e.pointerId === H.id) cancel(); }); addEventListener("blur", cancel);
-addEventListener("contextmenu", e => e.preventDefault());
-
-const eatT = {};
-function feed(w, id) { if (!ku.eat(id)) return; drawAll(); drawBag(); const sit = D.chara[w].on; if (!sit) drawChara(w, true); else CH[w].classList.add("eat"); anim(CH[w], "hop"); Sound.play("ok"); say("もぐもぐ。おいしいね"); clearTimeout(eatT[w]); eatT[w] = setTimeout(() => { if (!H || H.e !== CH[w]) drawChara(w); }, 2200); }
-function tapped(h) {
-  if (h.kind === "new") { say(`${I[h.k].n}。うえに ひっぱってね`); return anim(h.chip, "hop"); }
-  if (h.tree) return chop(h.tree);
-  if (h.kind === "chara") { anim(h.e, "hop"); Sound.play("tap"); return say(M.CHARA[h.e._chara].n); }
-  if (h.kind === "item") { anim(h.e, "hop"); Sound.play("tap"); say(I[D.put[h.e._id][0]].n); }
-}
-function chop(t) {
-  const i = t._tree; if (!ku.grown(i)) { anim(t, "shake"); Sound.play("tap"); return msg("また あした はえるよ"); }
-  const ax = el("div", "", `<img src="${src("ono")}" alt="">`); ax.id = "axe"; world.append(ax); ax.style.width = 130 * k + "px"; ax.style.transform = `translate3d(${(t._x + 20) * k}px,${(t._y - 150) * k}px,0)`; setTimeout(() => ax.remove(), 300);
-  anim(t, "shake"); Sound.play("chop"); Haptic.buzz("short"); if (++t._hit < 3) return; t._hit = 0;
-  const n = ku.chop(i), r = t.getBoundingClientRect(), to = $("#make").getBoundingClientRect(); drawTree(i); drawBag(); Sound.play("ok"); msg(`まるたが ${n}こ とれたよ`);
-  for (let j = 0; j < n; j++) { const f = el("img", "fly"); f.src = src("maruta"); f.alt = ""; f.style.transform = `translate(${r.left + r.width / 2 - 32 + j * 40}px,${r.bottom - 60}px)`; document.body.append(f); void f.offsetWidth; f.style.transitionDelay = j * .12 + "s"; f.style.transform = `translate(${to.left + 20}px,${to.top}px) scale(.5)`; setTimeout(() => f.remove(), 950); }
-}
-
-/* ==== さぎょうだい ==== */
-const MATS = Object.keys(I).filter(x => I[x].mat), recipe = o => M.RECIPES.find(r => r.out === o); let tool = null, on = [], aim = null;
-function openBench() { Sound.play("start"); tool = null; on = []; aim = (M.RECIPES.find(r => !ku.known(r.out)) || {}).out || null; $("#bench").hidden = false; drawBench(); say(aim ? `${I[aim].n}は、どうやって つくるのかな？` : "なにを つくる？"); }
-function closeBench() { $("#bench").hidden = true; drawBag(); checkGoal(); }
-$("#make").onclick = openBench; $("#bench-x").onclick = () => { Sound.play("tap"); closeBench(); };
-const free = m => ku.left(m) - on.filter(x => x === m).length;
-function drawBench() {
-  const r = aim && recipe(aim), lv = r && !ku.known(aim) ? ku.hint(aim) : 0;
-  $("#cards").replaceChildren(...M.RECIPES.map(({ out }) => { const b = el("button", `card${ku.known(out) ? "" : " yet"}${out === aim ? " on" : ""}`, `<span class="p"><img src="${src(out)}" alt=""></span>${I[out].n}`); b._k = out; b.onclick = () => { aim = out; Sound.play("tap"); drawBench(); say(ku.known(out) ? `${I[out].n}。${recipe(out).say}` : `${I[out].n}は、どうやって つくるのかな？`); }; return b; }));
-  $("#how").innerHTML = !r ? "どうぐと そざいを えらぼう" : ku.known(aim) ? `<img src="${src(r.tool)}" alt="${M.TOOLS[r.tool].n}"> ＋ ${r.mats.map(m => `<img src="${src(m)}" alt="${I[m].n}">`).join(" ＋ ")} → <img src="${src(aim)}" alt="${I[aim].n}">` : lv ? "ひかっているものを つかってみよう" : `${I[aim].n}は、どうやって つくるのかな？`;
-  const s = [el("button", "slot t" + (tool ? " f" : ""), tool ? `<img src="${src(tool)}" alt="${M.TOOLS[tool].n}">` : ""), el("span", "", "＋")]; s[0].setAttribute("aria-label", "どうぐを おく ところ"); s[0].onclick = () => { if (tool) { tool = null; Sound.play("tap"); drawBench(); } };
-  for (let i = 0; i < 3; i++) { const b = el("button", "slot" + (on[i] ? " f" : ""), on[i] ? `<img src="${src(on[i])}" alt="${I[on[i]].n}">` : ""); b.setAttribute("aria-label", "そざいを おく ところ"); b.onclick = () => { if (on[i]) { on.splice(i, 1); Sound.play("tap"); drawBench(); } }; s.push(b); } $("#dai").replaceChildren(...s);
-  const lab = t => el("span", "", t), need = lv === 2 ? r.mats.filter((m, i) => r.mats.slice(0, i + 1).filter(x => x === m).length > on.filter(x => x === m).length) : [];
-  $("#tools").replaceChildren(lab("どうぐ"), ...Object.entries(M.TOOLS).map(([id, t]) => { const b = el("button", "mat" + (tool === id ? " sel" : lv && r.tool === id ? " glow" : ""), `<span class="p"><img src="${src(id)}" alt=""></span>${t.n}`); b._k = id; b.onclick = () => { tool = id; Sound.play("tap"); say(t.n); drawBench(); }; return b; }));
-  $("#mats").replaceChildren(lab("そざい"), ...MATS.map(m => { const n = free(m), b = el("button", `mat${n > 0 ? "" : " no"}${need.includes(m) ? " glow" : ""}`, `<span class="p"><img src="${src(m)}" alt=""></span>${I[m].n}<i>${n}</i>`); b._k = m; b.onclick = () => {
-    if (n < 1) return msg(m === "maruta" ? "まるたが ないよ。にわの きを きろう" : `${I[m].n}が ないよ。さきに つくろう`);
-    if (on.length > 2) return msg("もう のらないよ"); on.push(m); Sound.play("tap"); say(I[m].n); drawBench(); }; return b; }));
-}
-$("#do").onclick = () => {
-  if (!tool) return msg("どうぐを えらんでね"); if (!on.length) return msg("そざいを のせてね");
-  const mats = on.slice(), t = tool, r = ku.make(t, mats);
-  if (r.out) { on = []; return work(t, mats, r); }
-  Sound.play("ng"); if (aim && !ku.known(aim)) ku.miss(aim);
-  const n = ku.hint(aim), miss = n === 2 && !ku.known(aim) && recipe(aim).mats.find((m, i, a) => a.slice(0, i + 1).filter(x => x === m).length > ku.left(m));
-  msg(miss ? `${I[miss].n}が たりないよ。${miss === "maruta" ? "にわの きを きろう" : "さきに つくろう"}` : t === "noko" && mats.length > 1 ? "のこぎりで きるのは、1つだけだよ" : t === "noko" ? "これは きれない みたい" : mats.length === 1 ? "かなづちは、2つより おおく つかうよ" : r.why === "more" ? "おしい！ なにか たりない みたい" : "くっつかない みたい"); drawBench();
-};
-
-/* こする・たたく。作った物は もう記録ずみなので、とちゅうで閉じても なくならない */
-let W = null;
-function work(t, mats, r) {
-  const saw = M.TOOLS[t].act === "saw"; W = { saw, r, n: 0, x: null }; $("#work p").textContent = saw ? "ゴシゴシ こすって きろう" : "トントン たたいて くっつけよう"; say($("#work p").textContent);
-  $("#pad").innerHTML = mats.map(m => `<img class="m" src="${src(m)}" alt="" style="max-width:${mats.length > 1 ? 30 : 60}%">`).join("") + `<img class="tl" src="${src(t)}" alt="">`; $("#pg i").style.transform = "scaleX(0)"; $("#work").hidden = false;
-}
-function step(n) { if (!W) return; W.n = Math.min(1, W.n + n); $("#pg i").style.transform = `scaleX(${W.n})`; if (W.n >= 1) { const r = W.r; W = null; setTimeout(() => finish(r), 250); } }
-$("#work").addEventListener("pointerdown", e => { e.preventDefault(); if (!W) return; W.x = e.clientX; if (W.saw) return step(.03); const t = $("#pad .tl"); t.classList.remove("k"); void t.offsetWidth; t.classList.add("k"); Sound.play("knock"); Haptic.buzz("short"); step(.2); });
-$("#work").addEventListener("pointermove", e => { if (!W || !W.saw || W.x === null) return; const dx = e.clientX - W.x; W.x = e.clientX; W.go = (W.go || 0) + Math.abs(dx); $("#pad .tl").style.transform = `translateX(${clamp(e.clientX - innerWidth / 2, -110, 110)}px)`; if (W.go > 110) { W.go = 0; Sound.play("saw"); } step(Math.abs(dx) / 1100); });
-["pointerup", "pointercancel"].forEach(n => $("#work").addEventListener(n, () => { if (W) W.x = null; }));
-function finish(r) {
-  $("#work").hidden = true; const b = $("#done > div"), can = !I[r.out].mat; b.innerHTML = `<img src="${src(r.out)}" alt=""><div>${r.fresh ? '<span class="n">はじめて できた！</span>' : ""}<h3>${I[r.out].n}</h3></div><p>${r.say}</p><div class="row"><button class="big" id="more">${can ? "もっと つくる" : "つづける"}</button>${can ? '<button class="big" id="go">にわに おく</button>' : ""}</div>`;
-  $("#done").hidden = false; Sound.play(r.fresh ? "clear" : "ok"); Haptic.buzz("long"); say(`${I[r.out].n}。${r.say}`);
-  if (r.fresh || r.out === aim) aim = (M.RECIPES.find(x => !ku.known(x.out)) || {}).out || aim;
-  $("#more").onclick = () => { $("#done").hidden = true; tool = null; Sound.play("tap"); drawBench(); }; if (can) { $("#more").classList.add("sub"); $("#go").onclick = () => { $("#done").hidden = true; Sound.play("tap"); closeBench(); }; }
-}
-
-/* ---- はじめ ---- */
-fit(); drawBag(); drawGoal(); addEventListener("resize", () => { cancel(); fit(); });
-const fresh = () => trees.forEach((_, i) => drawTree(i));      // 日がかわったら、木が はえる
-document.addEventListener("visibilitychange", () => document.hidden ? cancel() : fresh()); addEventListener("pageshow", fresh); setInterval(fresh, 60000);
-window.NIWA = { ku, M, fit, els, CH, trees };
-</script>
+<script src="../family.js?v=7"></script>
+<script src="sound.js?v=2"></script>
+<script src="../tsuri/fish.js?v=3"></script>
+<script src="../ach.js?v=6"></script>
+<script src="../coin.js?v=4"></script>
+<script src="mono.js?v=2"></script>
+<script src="kura.js?v=2"></script>
+<script src="niwa.js?v=1"></script>
+<script src="dai.js?v=1"></script>
+<script src="asobi.js?v=1"></script>
 </body>
 </html>

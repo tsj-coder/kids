@@ -100,6 +100,10 @@
     // はこにわ用：のこぎり・木に物が当たる音・おの
     saw:    t => { noise(t, 0.14, 2600, 0.5); noise(t + 0.02, 0.12, 1300, 0.35); },
     knock:  t => { noise(t, 0.06, 1100, 0.9); note(sfxGain, 55, t, 0.09, "triangle", 0.7); },
+    dig:    t => { noise(t, 0.16, 600, 0.9); noise(t + 0.05, 0.1, 1800, 0.3); },
+    turn:   t => { noise(t, 0.2, 420, 0.6); note(sfxGain, 50, t, 0.12, "triangle", 0.35); },
+    nui:    t => { note(sfxGain, 86, t, 0.07, "sine", 0.5); noise(t, 0.05, 3000, 0.25); },
+    fire:   t => { noise(t, 0.3, 500, 0.5); noise(t + 0.12, 0.08, 2200, 0.3); },
     chop:   t => { noise(t, 0.1, 800, 1); note(sfxGain, 48, t, 0.14, "triangle", 0.8); },
     good:   t => note(sfxGain, 84, t, 0.14, "triangle", 0.6),
     miss:   t => note(sfxGain, 50, t, 0.16, "sine", 0.6),

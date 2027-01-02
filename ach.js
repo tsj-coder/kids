@@ -1,5 +1,5 @@
 /* 実績（入口のページ・kiroku.html・コインの計算 coin.js で使う）。
-   ・実績は 3つのアプリの記録（family.js の data）から毎回 数える。どこまで受けとったかだけを、印 g-<id>-<段> で残す。
+   ・実績は アプリの記録（family.js の data）から毎回 数える。どこまで受けとったかだけを、印 g-<id>-<段> で残す。
    ・コインの数は「受けとった印」から数えるので、2台で同時に受けとっても 二重に ふえない。
    ・さかなつりは遊びの要素が強いので、2027-01-02 に半分ほどへ下げた。それより前に受けとった分は減らさない：
      前の数を3つめに残し、新しく受けとるときは もう1つの印（…b）も付ける。b が無い印は、前の数で数える。
@@ -10,11 +10,11 @@ window.Ach = (() => {
   const KANJI = 80, FISH = window.FISH, PLACES = window.PLACES;
   function nums() {
     const k = Family.data("kazu"), m = Object.keys(Family.data("moji")), t = Family.data("tsuri"), t3 = t[3] || {}, t6 = t[6] || {}, kk = Object.keys(k).filter(x => k[x]);
-    const g3 = t3.got || {}, g6 = t6.got || {}, ids = new Set([...Object.keys(g3), ...Object.keys(g6)]), of = id => m.filter(x => x.startsWith(id + ":")).length, ach = Family.data("ach");
+    const g3 = t3.got || {}, g6 = t6.got || {}, ids = new Set([...Object.keys(g3), ...Object.keys(g6)]), of = id => m.filter(x => x.startsWith(id + ":")).length, ach = Family.data("ach"), w = Family.data("niwa");
     return { st: kk.length, st3: kk.filter(x => x[0] === "3").length, st6: kk.filter(x => x[0] === "6").length, star: kk.filter(x => k[x] >= 3).length,
       moji: m.length, hira: m.filter(x => !x.includes(":")).length, kata: of("kata"), num: of("num"), abc: of("abc"), kanji: of("kanji"),
       kinds: FISH.filter(f => f.at !== "rare" && ids.has(f.id)).length, fish: [...Object.values(g3), ...Object.values(g6)].reduce((s, g) => s + g.n, 0), rare: FISH.filter(f => f.at === "rare" && ids.has(f.id)).length,
-      s: Object.keys(ach).filter(x => x.startsWith("s-")).length, place: id => FISH.filter(f => f.at === id && ids.has(f.id)).length };
+      s: Object.keys(ach).filter(x => x.startsWith("s-")).length, niwa: Object.keys(w.rec || {}).length, ie: Object.keys(w.house || {}).length, oku: Object.values(w.put || {}).filter(v => v[5]).length, place: id => FISH.filter(f => f.at === id && ids.has(f.id)).length };
   }
   const many = goals => goals.map((g, i) => [g, 5 * Math.min(5, i + 1)]);
   const less = steps => steps.map(([g, c]) => [g, Math.ceil(c / 2), c]);      // さかなつりの分
@@ -30,6 +30,9 @@ window.Ach = (() => {
     { id: "fish", app: "tsuri", t: "たくさん つる", u: "ひき", v: n => n.fish, steps: less(many([5, 20, 50, 100, 200, 400])) },
     { id: "srank", app: "tsuri", t: "Sランクで つる", u: "しゅるい", only: 6, v: n => n.s, steps: less(many([1, 5, 15, 30, 60])) },
     { id: "rare", app: "tsuri", t: "まぼろしを つる", u: "しゅるい", only: 6, v: n => n.rare, steps: less([[1, BIG], [4, BIG], [8, BIG * 2], [12, BIG * 3]]) },
+    { id: "nz", app: "niwa", t: "つくりかたを みつける", u: "こ", v: n => n.niwa, steps: [[1, 3], [5, 5], [10, 8], [20, 12], [29, 15]] },
+    { id: "ie", app: "niwa", t: "いえを たてる", u: "だん", v: n => n.ie, steps: [[4, 15]] },
+    { id: "ok", app: "niwa", t: "ものを おく", u: "こ", v: n => n.oku, steps: [[15, 3], [30, 5], [60, 8]] },
     ...PLACES.map(p => ({ id: "p-" + p.id, app: "tsuri", t: p.name + " ぜんぶ", u: "しゅるい", v: n => n.place(p.id), steps: less([[FISH.filter(f => f.at === p.id).length, BIG]]) })),
   ];
   const key = (a, i) => `g-${a.id}-${i}`;

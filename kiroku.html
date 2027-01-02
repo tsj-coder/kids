@@ -42,17 +42,17 @@
   <div id="list"></div>
 </main>
 <div id="get" hidden><div role="dialog" aria-modal="true"></div></div>
-<script src="family.js?v=6"></script>
+<script src="family.js?v=7"></script>
 <script src="tsuri/sound.js?v=3"></script>
 <script src="tsuri/fish.js?v=3"></script>
-<script src="ach.js?v=5"></script>
+<script src="ach.js?v=6"></script>
 <script src="coin.js?v=4"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
 Sound.attach($(".snd"));
 function say(t) { if (!("speechSynthesis" in window) || !Sound.on) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t), v = Voice.pick("ja"); u.lang = "ja-JP"; u.rate = .95; if (v) u.voice = v; u.pitch = Voice.isLow(v) ? 1.6 : 1.15; Sound.duck(Math.max(1500, t.length * 180)); speechSynthesis.speak(u); }
-const APP = { kazu: ["かずブロック", "kazu/icon-180.png?v=2"], moji: ["もじ なぞり", "moji/icon-180.png?v=2"], tsuri: ["さかなつり", "tsuri/icon-180.png"] };
+const APP = { kazu: ["かずブロック", "kazu/icon-180.png?v=2"], moji: ["もじ なぞり", "moji/icon-180.png?v=2"], tsuri: ["さかなつり", "tsuri/icon-180.png"], niwa: ["はこにわ", "niwa/icon-180.png"] };
 const pic = n => n >= Ach.BIG ? "box" : "coin";      // 大きな実績は たからばこの絵
 function card(a) {
   const b = document.createElement(a.ready ? "button" : "div"), n = a.num || a.steps.at(-1)[1]; b.className = "a" + (a.ready ? " ready" : a.all ? " all" : "");
@@ -61,14 +61,14 @@ function card(a) {
 }
 function render() {
   const n = Ach.nums(), list = Ach.list(), cap = Family.cap(), got = (Family.days()[Family.today()] || [0])[0]; $("#left").textContent = Math.max(0, Coin.left()); $("#today").textContent = got >= cap ? "きょうの ぶんは もらったよ" : `きょう あそんで ${got} / ${cap}`;
-  const sum = { kazu: `おはなし ${n.st}こ・★3つ ${n.star}こ`, moji: `なぞった もじ ${n.moji}じ`, tsuri: `${n.kinds + n.rare}しゅるい・${n.fish}ひき` }, box = $("#list"); box.innerHTML = "";
+  const sum = { kazu: `おはなし ${n.st}こ・★3つ ${n.star}こ`, moji: `なぞった もじ ${n.moji}じ`, tsuri: `${n.kinds + n.rare}しゅるい・${n.fish}ひき`, niwa: `ずかん ${n.niwa}こ` }, box = $("#list"); box.innerHTML = "";
   Object.entries(APP).forEach(([k, [t, ic]]) => { const h = document.createElement("h2"); h.innerHTML = `<img src="${ic}" alt="">${t}<small>${sum[k]}</small>`; const g = document.createElement("div"); g.className = "grid"; g.append(...list.filter(a => a.app === k).sort((a, b) => b.ready - a.ready).map(card)); box.append(h, g); });
 }
 function take(a) {
   Ach.take(a); Sound.play("clear"); Haptic.buzz("long"); say(`${a.t}。コインを ${a.num}まい もらったよ！`);
   $("#get > div").innerHTML = `<img src="item/${pic(a.num)}.webp" alt=""><h3>コイン ＋${a.num}</h3><p>「${a.t}」 ${a.goal}${a.u} たっせい！</p><button>やったー！</button>`; $("#get").hidden = false; $("#get button").onclick = () => { $("#get").hidden = true; Sound.play("tap"); }; render();
 }
-["kazu", "moji", "tsuri", "ach", "coin"].forEach(k => Family.on(k, render)); if (Family.who) render();
+["kazu", "moji", "tsuri", "ach", "coin", "niwa"].forEach(k => Family.on(k, render)); if (Family.who) render();
 addEventListener("pageshow", () => { if (Family.who) render(); });
 </script>
 </body>

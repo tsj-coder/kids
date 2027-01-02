@@ -7,12 +7,13 @@
      かずの★は多いほう、もじの★と 実績の印（ach。もらった実績 g-…、Sランクの魚 s-…）はどちらかにあれば○、魚の数は足し算。まず端末に保存し、裏で送る。
    ・コイン：日ごとにもらった数は、端末ごとに別々に持ち、読むときに足す（ほかの端末の分を自分の記録に混ぜない）。お願い（ask）と買い物（buy）は番号で合わせ、
      お願いは進んだほうの状態をとる。大人が決めること（set）は新しいほうをとる。残りの計算は coin.js。
+   ・はこにわ（niwa）：もらった数・使った数・とった数・箱のもとは 端末ごとに別々に持ち、置いた物・はたけ・キャラクターは新しいほう、作り方・家・箱・おくりものを開けた印は どちらかにあれば○。計算は はこにわ/kura.js。
    ・data-adult を付けて読みこむと、「だれが あそぶ？」を出さない（大人用の画面）。
    ・読み書きできるのは合言葉を知っている端末だけ（さかなつり/firestore.rules）。 */
 window.Family = (() => {
   const BASE = new URL(".", document.currentScript.src).href, ADULT = !!document.currentScript.dataset && "adult" in document.currentScript.dataset;
   const KIDS = { oto: { name: "おとうと", age: 3, pic: "kazu/img/chara-wave.webp" }, ane: { name: "おねえちゃん", age: 6, pic: "moji/img/chara-wave.webp" } };
-  const WHO = Object.keys(KIDS), APPS = ["kazu", "moji", "tsuri", "ach", "coin", "ask", "buy"], AGES = [3, 6], SK = "kids2-sync", MK = "kids2-moved";
+  const WHO = Object.keys(KIDS), APPS = ["kazu", "moji", "tsuri", "ach", "coin", "ask", "buy", "niwa"], AGES = [3, 6], SK = "kids2-sync", MK = "kids2-moved";
   const get = (k, d = null) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === "object" ? v : d; } catch (e) { return d; } };
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const keyOf = (app, w) => `kids2-${app}-${w}`;
@@ -48,9 +49,41 @@ window.Family = (() => {
   const joinSet = (a, b) => { const r = { w: { ...a.w } }; Object.entries(b.w).forEach(([k, v]) => r.w[k] = newer(r.w[k], v)); ["cap", "pin"].forEach(k => { const v = newer(a[k], b[k]); if (v) r[k] = v; }); return r; };
   const further = (a, b) => !a ? b : !b ? a : a[5] !== b[5] ? (a[5] > b[5] ? a : b) : a[6] >= b[6] ? a : b;
 
+  /* ---- はこにわの記録 ---- */
+  const MON = 30 * 864e5, IT = /^[a-z0-9_]{1,20}$/, PID = /^[a-z0-9]{1,24}$/, fin = v => Number.isFinite(v) ? Math.max(-9999, Math.min(9999, Math.round(v))) : 0, ents = o => o && typeof o === "object" && !Array.isArray(o) ? Object.entries(o).filter(([k]) => k !== "__proto__") : [];
+  /* お試し版（v1、この端末だけの記録）を 共有できる形にする。はじめの持ち物は 表のほうで数えるので、もらった数から引く */
+  const V1 = { all: { maruta: 4 }, oto: { isu: 2, tsukue: 1, bed: 1, saku: 2, hachi: 1, hachi2: 1, pan: 2 } };
+  function upNiwa(o, w) {
+    if (!o || o.v !== 1) return o; const me = coinId(), c = {}, t0 = { ...V1.all, ...V1[w] };
+    ents(o.got).forEach(([k, v]) => c[k] = [Math.max(0, int(v) - (t0[k] || 0)), 0]); ents(o.used).forEach(([k, v]) => (c[k] = c[k] || [0, 0])[1] = int(v));
+    const day = {}; ents(o.trees).forEach(([i, d]) => { if (DAY.test(d)) (day[d] = day[d] || {})["ki" + i] = 1; });
+    return { v: 2, c: { [me]: c }, day: { [me]: day }, put: o.put || {}, chara: Object.fromEntries(ents(o.chara).map(([k, v]) => ["niwa-" + k, [v.x, v.y, v.on, 1]])), rec: o.rec || {}, miss: o.miss || {}, goal: o.goal || 0 };
+  }
+  const nest = (o, f) => Object.fromEntries(ents(o).filter(([c]) => CID.test(c)).map(([c, v]) => [c, f(v)]));
+  function cleanNiwa(o) {
+    const r = { c: {}, day: {}, box: {}, put: {}, chara: {}, rec: {}, tane: {}, gift: {}, open: {}, house: {}, goal: 0 }; if (!o || o.v !== 2) return r; r.v = 2; r.goal = Math.min(99, int(o.goal)); const old = Date.now() - MON;
+    r.c = nest(o.c, v => Object.fromEntries(ents(v).filter(([k, x]) => IT.test(k) && Array.isArray(x)).map(([k, x]) => [k, [int(x[0]), int(x[1])]])));
+    r.day = nest(o.day, v => Object.fromEntries(ents(v).filter(([k]) => DAY.test(k)).map(([k, x]) => [k, Object.fromEntries(ents(x).filter(([s]) => IT.test(s)).map(([s, n]) => [s, int(n)]))])));
+    r.box = nest(o.box, v => Object.fromEntries(ents(v).filter(([k, n]) => DAY.test(k) && int(n)).map(([k, n]) => [k, Math.min(99, int(n))])));
+    ents(o.put).forEach(([k, v]) => { if (PID.test(k) && Array.isArray(v) && IT.test(v[0]) && (v[5] === "" ? when(v[4]) > old : IT.test(v[5]))) r.put[k] = [v[0], fin(v[1]), fin(v[2]), PID.test(v[3]) && v[3] ? v[3] : null, when(v[4]), v[5]]; });
+    ents(o.chara).forEach(([k, v]) => { if (isId(k) && Array.isArray(v)) r.chara[k] = [fin(v[0]), fin(v[1]), typeof v[2] === "string" && PID.test(v[2]) ? v[2] : null, when(v[3])]; });
+    ents(o.tane).forEach(([k, v]) => { if (/^\d$/.test(k) && Array.isArray(v)) r.tane[k] = [IT.test(v[0]) ? v[0] : "", DAY.test(v[1]) ? v[1] : "", when(v[2])]; });
+    ents(o.gift).forEach(([k, v]) => { if (PID.test(k) && Array.isArray(v) && IT.test(v[0]) && KIDS[v[1]] && DAY.test(v[2])) r.gift[k] = [v[0], v[1], v[2], v[3] ? 1 : 0]; });
+    ["rec", "open", "house"].forEach(m => ents(o[m]).forEach(([k]) => { if (isId(k)) r[m][k] = 1; })); return r;
+  }
+  const later = (a, b, i) => !a ? b : !b ? a : a[i] !== b[i] ? (a[i] > b[i] ? a : b) : JSON.stringify(a) >= JSON.stringify(b) ? a : b;
+  /* 自分の記録に ほかの端末の分を合わせる。数（c・day・box）は混ぜない。miss（手がかりの数）は この端末だけ */
+  function joinNiwa(raw, list) {
+    const a = cleanNiwa(raw); list = list.filter(b => b && b.v === 2); if (!list.length && a.v !== 2) return null; a.v = 2;
+    list.forEach(b => { [["put", 4], ["chara", 3], ["tane", 2]].forEach(([k, i]) => Object.entries(b[k]).forEach(([id, v]) => a[k][id] = later(a[k][id], v, i))); ["rec", "open", "house"].forEach(k => Object.assign(a[k], b[k]));
+      Object.entries(b.gift).forEach(([id, v]) => { const g = a.gift[id]; if (!g) a.gift[id] = [...v]; else if (v[3]) g[3] = 1; }); a.goal = Math.max(a.goal, b.goal); });
+    return { ...a, miss: (raw && raw.miss) || {} };
+  }
+  WHO.forEach(w => { const o = get(keyOf("niwa", w)); if (o && o.v === 1) put(keyOf("niwa", w), upNiwa(o, w)); });
+
   /* ---- 共有 ---- */
   /* 受けとった記録は、決まった形のものだけを通す */
-  const clean = o => Object.fromEntries([["set", cleanSet(o && o.set)], ...WHO.map(w => { const s = (o && o[w]) || {}, r = { kazu: {}, moji: {}, ach: {}, coin: {}, ask: {}, buy: {}, tsuri: { 3: { got: {}, seen: {} }, 6: { got: {}, seen: {} } } };
+  const clean = o => Object.fromEntries([["set", cleanSet(o && o.set)], ...WHO.map(w => { const s = (o && o[w]) || {}, r = { kazu: {}, moji: {}, ach: {}, coin: {}, ask: {}, buy: {}, niwa: cleanNiwa(s.niwa), tsuri: { 3: { got: {}, seen: {} }, 6: { got: {}, seen: {} } } };
     Object.entries(s.kazu || {}).forEach(([k, v]) => { if (/^[36]-\d{1,3}$/.test(k) && int(v)) r.kazu[k] = Math.min(3, int(v)); });
     Object.keys(s.moji || {}).forEach(k => { if (k.length <= 8) r.moji[k] = 1; });
     Object.keys(s.ach || {}).forEach(k => { if (/^[gs]-[a-z0-9_-]{1,30}$/.test(k)) r.ach[k] = 1; });
@@ -69,7 +102,7 @@ window.Family = (() => {
   const url = () => `https://firestore.googleapis.com/v1/projects/${S.proj}/databases/(default)/documents/tsuri/${S.code}`;
   const fishOf = (others, w, a, id) => Object.values(others).reduce((r, d) => { const g = d[w].tsuri[a].got[id]; return g ? [r[0] + g[0], Math.max(r[1], g[1])] : r; }, [0, 0]);
   /* この端末の分。魚の数は「図鑑の数 − ほかの端末の分」 */
-  const mine = () => Object.fromEntries([...WHO.map(w => { const t = blank(w, get(keyOf("tsuri", w), {})), r = { kazu: get(keyOf("kazu", w), {}), moji: get(keyOf("moji", w), {}), ach: get(keyOf("ach", w), {}), coin: { [coinId()]: get(keyOf("coin", w), {}).d || {} }, ask: get(keyOf("ask", w), {}), buy: get(keyOf("buy", w), {}), tsuri: {} };
+  const mine = () => Object.fromEntries([...WHO.map(w => { const t = blank(w, get(keyOf("tsuri", w), {})), r = { kazu: get(keyOf("kazu", w), {}), moji: get(keyOf("moji", w), {}), ach: get(keyOf("ach", w), {}), coin: { [coinId()]: get(keyOf("coin", w), {}).d || {} }, ask: get(keyOf("ask", w), {}), buy: get(keyOf("buy", w), {}), niwa: cleanNiwa(get(keyOf("niwa", w))), tsuri: {} };
     AGES.forEach(a => { const g = {}; Object.entries(t[a].got).forEach(([id, x]) => { const n = x.n - fishOf(S.others, w, a, id)[0]; if (n > 0) g[id] = [n, x.max]; }); r.tsuri[a] = { got: g, seen: t[a].seen }; });
     return [w, r]; }), ["set", cleanSet(get("kids2-set"))]]);
   const hooks = {};
@@ -82,7 +115,7 @@ window.Family = (() => {
       const k = own[w].kazu, j = own[w].moji, h = own[w].ach, t = blank(w, get(keyOf("tsuri", w), {}));
       all.forEach(d => { Object.entries(d[w].kazu).forEach(([id, v]) => k[id] = Math.max(k[id] || 0, v)); Object.assign(j, d[w].moji); Object.assign(h, d[w].ach); });
       const q = own[w].ask, b = own[w].buy; all.forEach(d => { Object.entries(d[w].ask || {}).forEach(([id, v]) => q[id] = further(q[id], v)); Object.entries(d[w].buy || {}).forEach(([id, v]) => { if (!b[id]) b[id] = v; }); });
-      put(keyOf("ask", w), q); put(keyOf("buy", w), b);
+      put(keyOf("ask", w), q); put(keyOf("buy", w), b); const nw = joinNiwa(get(keyOf("niwa", w)), all.map(d => d[w].niwa)); if (nw) put(keyOf("niwa", w), nw);
       AGES.forEach(a => { const ids = new Set([...Object.keys(own[w].tsuri[a].got), ...Object.keys(t[a].got), ...all.flatMap(d => Object.keys(d[w].tsuri[a].got))]);
         ids.forEach(id => { const me = own[w].tsuri[a].got[id] || [0, 0], o = fishOf(next, w, a, id), n = me[0] + o[0]; if (n) t[a].got[id] = { n, max: Math.max(me[1], o[1]) }; else delete t[a].got[id]; });
         all.forEach(d => Object.assign(t[a].seen, d[w].tsuri[a].seen)); });
@@ -142,6 +175,16 @@ window.Family = (() => {
     else if (part && p[part] >= PART[part] && !p[part + "-end"]) { p[part + "-end"] = 1; setTimeout(() => toast("つりの コインは ここまで。かずや もじでも もらえるよ！", 1), got ? 1900 : 0); }
     put(keyOf("coin", who), c); if (got) touch(); return got;
   }
+  /* はこにわの「そざいの はこ」。かずの おはなし1つ＝5点、もじ1つ＝1点。5点で1箱、1日3箱（中身は kura.js） */
+  function hako(n) {
+    if (!who) return; const d = today(), me = coinId(), o = { v: 2, ...get(keyOf("niwa", who), {}) }, b = ((o.box = o.box || {})[me] = o.box[me] || {}), pt = Math.floor((b[d] || 0) / 5); b[d] = Math.min(99, (b[d] || 0) + n); put(keyOf("niwa", who), o); touch();
+    if (Math.floor(b[d] / 5) > pt && pt < 3) setTimeout(() => toast(`<img src="${BASE}wish/present.webp" alt="">はこにわに はこが とどいたよ`, 1), 2000);
+  }
+  function putBuy(w, id, rec) { const b = get(keyOf("buy", w), {}); b[id] = rec; put(keyOf("buy", w), b); touch(); }
+  /* ほかの端末にある、その子の記録（数を足すために使う） */
+  const peers = (app, w = who) => w && S ? Object.values(S.others).map(o => o[w] && o[w][app]).filter(Boolean) : [];
+  /* 相手の庭を見ている間だけ、5秒ごとに受けとる */
+  let watchT = 0; function watch(on) { clearInterval(watchT); watchT = 0; if (on && S) { now(); watchT = setInterval(() => { if (!document.hidden) now(); }, 5000); } }
   function putAsk(w, id, rec) { const q = get(keyOf("ask", w), {}); q[id] = further(q[id], cleanAsk(rec)); put(keyOf("ask", w), q); touch(); }
   /* 大人が決めること。setCfg("w", [名前,絵,値段,だれ,休み], お願いの番号)・("cap", [数])・("pin", [番号]) */
   function setCfg(kind, v, id) { const c = cfg(), t = Date.now(); if (kind === "w") c.w[id] = [...v, t]; else c[kind] = [...v, t]; put("kids2-set", cleanSet(c)); touch(); }
@@ -183,7 +226,7 @@ window.Family = (() => {
     box.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { giveMoji(b.dataset.g.split(",").filter(Boolean)); setWho(w); });
   }
   function share() {
-    const q = panel(`<h2>きろくの きょうゆう</h2><p style="text-align:left">おとなの かたへ。共有リンクを貼ると、3つのアプリの記録を ほかの端末と 共有します。</p>${S ? '<p id="fam-state" style="font-weight:700"></p>' : ""}<input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="共有リンク" aria-label="共有リンク"><p id="fam-msg" style="min-height:1.6em;margin:8px 0"></p><div class="row"><button class="b" id="fam-go">つなぐ</button>${S ? '<button class="b s" id="fam-copy">リンクを コピー</button>' : ""}<button class="b s" id="fam-x">もどる</button></div>`, !!who || ADULT);
+    const q = panel(`<h2>きろくの きょうゆう</h2><p style="text-align:left">おとなの かたへ。共有リンクを貼ると、アプリの記録を ほかの端末と 共有します。</p>${S ? '<p id="fam-state" style="font-weight:700"></p>' : ""}<input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="共有リンク" aria-label="共有リンク"><p id="fam-msg" style="min-height:1.6em;margin:8px 0"></p><div class="row"><button class="b" id="fam-go">つなぐ</button>${S ? '<button class="b s" id="fam-copy">リンクを コピー</button>' : ""}<button class="b s" id="fam-x">もどる</button></div>`, !!who || ADULT);
     const inp = q("input"), msg = q("#fam-msg");
     q("#fam-go").onclick = () => { if (!link(inp.value.trim())) { msg.textContent = "共有リンクの形が ちがうようです"; return; } state = ""; share(); now(); };
     if (S) q("#fam-copy").onclick = async () => { const t = `${BASE}#k=${S.proj}.${S.code}`; try { await navigator.clipboard.writeText(t); msg.textContent = "コピーしました"; } catch (e) { inp.value = t; inp.select(); } };
@@ -201,6 +244,6 @@ window.Family = (() => {
   addEventListener("pageshow", e => { if (!e.persisted) return; let w = null; try { w = sessionStorage.getItem("kids-who"); } catch (x) {} if (w !== who) location.reload(); });   // 「もどる」で前の子の画面に戻ったとき
   const start = () => { if (!who && !ADULT) choose(); paint(); now(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
-  return { get who() { return who; }, get age() { return who ? KIDS[who].age : 3; }, get state() { return state; }, get name() { return who ? KIDS[who].name : ""; }, get shared() { return !!S; }, kids: KIDS, linked, has, mark, data, earn, days, today, cap, cfg, setCfg, putAsk, uid: () => `${coinId()}-${Date.now().toString(36)}`,
+  return { get who() { return who; }, get age() { return who ? KIDS[who].age : 3; }, get state() { return state; }, get name() { return who ? KIDS[who].name : ""; }, get shared() { return !!S; }, kids: KIDS, linked, has, mark, data, earn, days, today, cap, cfg, setCfg, putAsk, putBuy, hako, peers, watch, get me() { return coinId(); }, keyFor: keyOf, uid: () => `${coinId()}-${Date.now().toString(36)}`,
     key: app => who ? keyOf(app, who) : `kids2-${app}-none`, on: (app, fn) => app === "any" ? any = fn : hooks[app] = fn, touch, now, link, choose, share, pick: pickKid };
 })();
