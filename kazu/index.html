@@ -289,7 +289,7 @@
 <div class="hanamaru" id="hanamaru"><img src="img/chara-cheer.webp" alt=""><b>せいかい！</b></div>
 <div class="grass"></div>
 
-<script src="../family.js?v=7"></script>
+<script src="../family.js?v=8"></script>
 <script src="sound.js"></script>
 <script>
 /* ===== 色（数ごと。本家とは別の配色） ===== */
@@ -1227,7 +1227,7 @@ function renderList() {
     }
     const s = getStars(age, i);
     const info = document.createElement("div");
-    info.innerHTML = `<div class="no">だい${i + 1}わ${FAM ? `<span class="ep-coin"><img src="../item/coin.webp" alt="コイン">${coinOf(age, i)}</span>` : ""}</div><div class="ttl">${ep.title}</div><div class="stars">${"⭐".repeat(s)}${"☆".repeat(3 - s)}</div>`;
+    info.innerHTML = `<div class="no">だい${i + 1}わ${FAM ? `<span class="ep-coin"><img src="../item/heart.webp" alt="おねがいコイン">${coinOf(age, i)}</span>` : ""}</div><div class="ttl">${ep.title}</div><div class="stars">${"⭐".repeat(s)}${"☆".repeat(3 - s)}</div>`;
     b.append(th, info);
     b.onclick = () => { Sound.play("start"); startEp(i); };
     grid.appendChild(b);

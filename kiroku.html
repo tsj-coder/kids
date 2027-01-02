@@ -19,6 +19,7 @@
   h1 { font-size: clamp(23px, 6.4vw, 30px); margin: 14px 0 10px; text-align: center; }
   .purse { display: flex; align-items: center; justify-content: center; gap: 10px 14px; flex-wrap: wrap; background: #fffdf8; border-radius: 24px; padding: 12px 16px; box-shadow: 0 5px 0 #e4dccb; } .purse img { width: 60px; height: 60px; object-fit: contain; } .purse b { font-size: 42px; line-height: 1; } .purse span { font-weight: 700; } .purse small { display: block; font-weight: 400; font-size: 14px; color: #6d685e; }
   .purse a { background: #f6c453; color: inherit; text-decoration: none; font-weight: 800; border-radius: 20px; padding: 12px 18px; box-shadow: 0 4px 0 #d99a13; white-space: nowrap; }
+  .purses { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); gap: 14px; }
   h2 { display: flex; align-items: center; gap: 10px; font-size: 21px; margin: 24px 2px 10px; flex-wrap: wrap; } h2 img { width: 40px; height: 40px; border-radius: 11px; } h2 small { font-size: 14px; color: #6d685e; margin-left: auto; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 10px; }
   .a { background: #fff; border-radius: 20px; padding: 12px; display: flex; align-items: center; gap: 12px; text-align: left; border: 3px solid transparent; min-height: 92px; width: 100%; cursor: default; }
@@ -38,15 +39,18 @@
 <main>
   <div class="bar"><a class="back" href="./">← アプリえらび</a><button class="snd"></button><button data-who hidden></button></div>
   <h1>じっせきと コイン</h1>
-  <div class="purse"><img src="item/coin.webp" alt=""><b id="left"></b><span>コイン<small id="today"></small></span><a href="onegai.html">おねがいを する →</a></div>
+  <div class="purses">
+    <div class="purse"><img src="item/coin.webp" alt=""><b id="star"></b><span>コイン<small>じっせきで もらえる</small></span><a href="niwa/">はこにわの おみせへ →</a></div>
+    <div class="purse"><img src="item/heart.webp" alt=""><b id="left"></b><span>おねがいコイン<small id="today"></small></span><a href="onegai.html">おねがいを する →</a></div>
+  </div>
   <div id="list"></div>
 </main>
 <div id="get" hidden><div role="dialog" aria-modal="true"></div></div>
-<script src="family.js?v=7"></script>
+<script src="family.js?v=8"></script>
 <script src="tsuri/sound.js?v=3"></script>
 <script src="tsuri/fish.js?v=3"></script>
 <script src="ach.js?v=6"></script>
-<script src="coin.js?v=4"></script>
+<script src="coin.js?v=5"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
@@ -60,7 +64,7 @@ function card(a) {
   if (a.ready) b.onclick = () => take(a); return b;
 }
 function render() {
-  const n = Ach.nums(), list = Ach.list(), cap = Family.cap(), got = (Family.days()[Family.today()] || [0])[0]; $("#left").textContent = Math.max(0, Coin.left()); $("#today").textContent = got >= cap ? "きょうの ぶんは もらったよ" : `きょう あそんで ${got} / ${cap}`;
+  const n = Ach.nums(), list = Ach.list(), cap = Family.cap(), got = (Family.days()[Family.today()] || [0])[0]; $("#star").textContent = Math.max(0, Coin.star()); $("#left").textContent = Math.max(0, Coin.left()); $("#today").textContent = got >= cap ? "きょうの ぶんは もらったよ" : `きょう ${got} / ${cap}まい`;
   const sum = { kazu: `おはなし ${n.st}こ・★3つ ${n.star}こ`, moji: `なぞった もじ ${n.moji}じ`, tsuri: `${n.kinds + n.rare}しゅるい・${n.fish}ひき`, niwa: `ずかん ${n.niwa}こ` }, box = $("#list"); box.innerHTML = "";
   Object.entries(APP).forEach(([k, [t, ic]]) => { const h = document.createElement("h2"); h.innerHTML = `<img src="${ic}" alt="">${t}<small>${sum[k]}</small>`; const g = document.createElement("div"); g.className = "grid"; g.append(...list.filter(a => a.app === k).sort((a, b) => b.ready - a.ready).map(card)); box.append(h, g); });
 }

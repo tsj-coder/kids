@@ -33,22 +33,22 @@
   <a class="app" href="moji/"><img src="moji/icon-180.png?v=2" alt=""><span><b>もじ なぞり</b><small>ひらがな・カタカナ・すうじ・ABC・1ねんせいの かんじ</small></span></a>
   <a class="app" href="tsuri/"><img src="tsuri/icon-180.png" alt=""><span><b>さかなつり</b><small>つり・リズム・さかなの なまえ（3さい・6さい）</small></span></a>
   <a class="app" href="niwa/"><img src="niwa/icon-180.png" alt=""><span><b>はこにわ</b><small>つくる・そだてる・おく</small></span></a>
-  <a class="app" href="kiroku.html"><img src="item/box.webp" alt="" style="object-fit:contain"><span><b>じっせきと コイン<i id="badge" class="bd" hidden></i></b><small>がんばった きろくを 見て、コインを もらおう</small></span></a>
-  <a class="app" href="onegai.html"><img src="item/coin.webp" alt="" style="object-fit:contain"><span><b>おねがい<i id="news" class="bd" hidden></i></b><small id="purse">コインを ためて、おねがいを しよう</small></span></a>
+  <a class="app" href="kiroku.html"><img src="item/box.webp" alt="" style="object-fit:contain"><span><b>じっせきと コイン<i id="badge" class="bd" hidden></i></b><small>がんばった きろくを 見て、コインを もらおう。はこにわの おみせで つかえるよ</small></span></a>
+  <a class="app" href="onegai.html"><img src="item/heart.webp" alt="" style="object-fit:contain"><span><b>おねがい<i id="news" class="bd" hidden></i></b><small id="purse">まいにち コツコツ ためて、おねがいを しよう</small></span></a>
   <a class="otona" href="otona.html">おとなの がめん<i id="wait" class="bd" hidden></i></a>
   <div class="how">
     ホーム画面に置くには、このページで、iPhone・iPad は Safari の共有ボタン →「ホーム画面に追加」、Android は Chrome のメニュー →「ホーム画面に追加」。
     <br>広告・課金はありません。外部への通信は「きろくの きょうゆう」をつないだときだけです。ひらがな・カタカナ・漢字の書き順の線は KanjiVG（CC BY-SA 3.0）を使っています。
   </div>
-<script src="family.js?v=7"></script>
+<script src="family.js?v=8"></script>
 <script src="tsuri/fish.js?v=3"></script>
 <script src="ach.js?v=6"></script>
-<script src="coin.js?v=4"></script>
+<script src="coin.js?v=5"></script>
 <script>
   const $ = s => document.querySelector(s);
   const paint = () => { const n = Family.who ? Ach.list().filter(a => a.ready).length : 0, b = document.querySelector("#badge"); b.hidden = !n; b.textContent = n + "こ もらえるよ";
     const k = Family.who ? Coin.news().length : 0, w = Coin.waiting().length; $("#news").hidden = !k; $("#news").textContent = "おへんじが きたよ"; $("#wait").hidden = !w; $("#wait").textContent = `へんじまち ${w}`;
-    $("#purse").textContent = Family.who ? `コイン ${Math.max(0, Coin.left())}まい` : "コインを ためて、おねがいを しよう"; };
+    $("#purse").textContent = Family.who ? `おねがいコイン ${Math.max(0, Coin.left())}まい` : "まいにち コツコツ ためて、おねがいを しよう"; };
   Family.on("any", paint); new MutationObserver(paint).observe(document.querySelector("[data-who]"), { childList: true, attributes: true }); addEventListener("pageshow", paint); paint();
 </script>
 </body>

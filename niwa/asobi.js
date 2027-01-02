@@ -59,12 +59,12 @@ function openBoxes() {
   Sound.play("clear"); Haptic.buzz("long"); say(`${t}。${Object.entries(got).map(([x, n]) => `${I[x].n} ${n}こ`).join("、")}`); drawBag(); paintSide();
   const n = boxN(); panel(t, `<div class="gd">${Object.entries(got).map(([x, c]) => tile(x, `${c}こ`)).join("")}</div><button class="big" id="nx">${n ? `つぎの はこ（あと ${n}）` : "やったー！"}</button>`, () => { $("#nx").onclick = () => n ? openBoxes() : (Sound.play("tap"), closePanel()); });
 }
-/* おみせ。コインの残りは coin.js が数える */
+/* おみせ。使うのは 実績のコイン（Coin.star）。おねがいコインは使わない */
 function shop() {
-  const c = Math.max(0, Coin.left()); Sound.play("tap"); say("おみせだよ。なにを かう？");
+  const c = Math.max(0, Coin.star()); Sound.play("tap"); say("おみせだよ。なにを かう？");
   panel("おみせ", `<p class="cn"><img src="../item/coin.webp" alt="コイン"> ${c}まい もっているよ</p><div class="gd">${M.SHOP.map(([x, p]) => tile(x, `<img src="../item/coin.webp" alt="コイン">${p}`, p > c ? 'style="opacity:.45"' : "")).join("")}</div>`, q => q.querySelectorAll(".ti").forEach((b, i) => b.onclick = () => {
-    const [x, p] = M.SHOP[i], now = Coin.left(); if (now < p) { Sound.play("ng"); return msg(`コインが あと ${p - Math.max(0, now)}まい いるよ`); }
-    ask(picOf(x), `${I[x].n}を かう？ コインが ${now - p}まいに なるよ`, `${p}まいで かう`, () => { if (Coin.left() < p) return; FAM.putBuy(WHO, FAM.uid(), [x, p]); Sound.play("clear"); Haptic.buzz("long"); drawBag(); msg(I[x].mat ? "はたけに うえてみよう" : `${I[x].n}を かったよ`); }); }));
+    const [x, p] = M.SHOP[i], now = Coin.star(); if (now < p) { Sound.play("ng"); return msg(`コインが あと ${p - Math.max(0, now)}まい いるよ`); }
+    ask(picOf(x), `${I[x].n}を かう？ コインが ${now - p}まいに なるよ`, `${p}まいで かう`, () => { if (Coin.star() < p) return; FAM.putBuy(WHO, FAM.uid(), [x, p]); Sound.play("clear"); Haptic.buzz("long"); drawBag(); msg(I[x].mat ? "はたけに うえてみよう" : `${I[x].n}を かったよ`); }); }));
 }
 
 /* ---- はじめ ---- */

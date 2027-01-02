@@ -18,6 +18,7 @@
   .snd { margin-left: auto; } @media (min-width: 620px) { .snd { order: 2; margin: 0; } }
   h1 { font-size: clamp(23px, 6.4vw, 30px); margin: 14px 0 10px; text-align: center; } h2 { font-size: 20px; margin: 24px 4px 10px; }
   .purse { display: flex; align-items: center; justify-content: center; gap: 12px; width: fit-content; margin: 0 auto; background: #fffdf8; border-radius: 99px; padding: 8px 28px 8px 16px; box-shadow: 0 5px 0 #e4dccb; font-weight: 700; } .purse img { width: 54px; height: 54px; object-fit: contain; } .purse b { font-size: 40px; line-height: 1; }
+  .how { text-align: center; margin: 16px 0 0; font-size: 15px; line-height: 1.6; color: #6d685e; } .how span, .how b { display: inline-block; } .how b { color: #3b3a36; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; } @media (min-width: 700px) { .grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
   .w { background: #fff; border-radius: 24px; padding: 12px 10px; text-align: center; display: flex; flex-direction: column; box-shadow: 0 4px 0 #e4dccb; cursor: pointer; }
   .w img.p { height: 104px; width: 100%; object-fit: contain; } .w b { font-size: 16px; line-height: 1.35; margin: 8px 0 4px; flex: 1; display: flex; align-items: center; justify-content: center; word-break: keep-all; overflow-wrap: anywhere; }
@@ -35,18 +36,19 @@
 <main>
   <div class="bar"><a class="back" href="./">← アプリえらび</a><button class="snd"></button><button data-who hidden></button></div>
   <h1>おねがい</h1>
-  <div class="purse"><img src="item/coin.webp" alt="コイン"><b id="left"></b>まい</div>
+  <div class="purse"><img src="item/heart.webp" alt="おねがいコイン"><b id="left"></b>まい</div>
+  <p class="how"><span>かず・もじ・つりを まいにち すると たまるよ。</span> <b id="today"></b></p>
   <div id="now"></div>
   <h2>どれに する？</h2>
   <div class="grid" id="list"></div>
   <div id="old"></div>
 </main>
 <div id="dlg" hidden><div role="dialog" aria-modal="true"></div></div>
-<script src="family.js?v=7"></script>
+<script src="family.js?v=8"></script>
 <script src="tsuri/sound.js?v=3"></script>
 <script src="tsuri/fish.js?v=3"></script>
 <script src="ach.js?v=6"></script>
-<script src="coin.js?v=4"></script>
+<script src="coin.js?v=5"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
@@ -55,7 +57,7 @@ function say(t) { if (!("speechSynthesis" in window) || !Sound.on) return; speec
 /* お願いの名前は大人が入れた文字なので、いつも textContent で出す */
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const img = (src, cls) => Object.assign(el("img", cls), { src, alt: "" }), pic = p => img(`wish/${Coin.PICS.includes(p) ? p : "present"}.webp`, "p");
-const price = n => { const d = el("div", "price"); d.append(img("item/coin.webp"), n); return d; };
+const price = n => { const d = el("div", "price"); d.append(img("item/heart.webp"), n); return d; };
 const COLS = { 0: "おへんじまち…", 3: "いいよ！ たのしみだね" };
 function card(x, left) {
   const c = el("div", "w"); c.append(pic(x.pic), el("b", "", x.name), price(x.price));
@@ -63,15 +65,16 @@ function card(x, left) {
   if (wait) c.append(el("div", "far", "おへんじまち…"));
   else if (lack > 0) { const f = el("div", "far", `あと ${lack}まい`), i = el("i"), s = el("s"); s.style.width = Math.max(0, left / x.price * 100) + "%"; i.append(s); f.append(i); c.append(f); }
   else { const b = el("button", "go", "おねがい！"); b.onclick = e => { e.stopPropagation(); confirmAsk(x); }; c.append(b); }
-  c.onclick = () => { Sound.play("tap"); say(`${x.name}。コイン ${x.price}まい。${wait ? "おへんじを まっているよ" : lack > 0 ? `あと ${lack}まい` : "おねがい できるよ"}`); };
+  c.onclick = () => { Sound.play("tap"); say(`${x.name}。おねがいコイン ${x.price}まい。${wait ? "おへんじを まっているよ" : lack > 0 ? `あと ${lack}まい` : "おねがい できるよ"}`); };
   return c;
 }
 function render() {
   const left = Math.max(0, Coin.left()), asks = Coin.asks(), now = asks.filter(a => a.state === Coin.WAIT || a.state === Coin.OK), old = asks.filter(a => a.state === Coin.DONE);
+  const cap = Family.cap(), got = (Family.days()[Family.today()] || [0])[0]; $("#today").textContent = got >= cap ? "きょうの ぶんは もらったよ" : `きょう ${got} / ${cap}まい`;
   $("#left").textContent = left; $("#now").replaceChildren(); $("#old").replaceChildren();
   if (now.length) $("#now").append(el("h2", "", "いまの おねがい"), ...now.map(a => {
     const r = el("div", "row" + (a.state === Coin.OK ? " ok" : "")), s = el("span"); s.append(el("b", "", a.name), el("small", "", COLS[a.state])); r.append(pic(a.pic), s); s.onclick = () => say(`${a.name}。${COLS[a.state]}`);
-    if (a.state === Coin.WAIT) { const b = el("button", "", "やめる"); b.onclick = () => dialog(a.pic, "やめる？", `コイン ${a.price}まいは もどるよ`, [["やめる", () => { if (Coin.answer(Family.who, a.id, Coin.CANCEL)) { Sound.play("tap"); render(); } }], ["やめない"]]); r.append(b); } return r; }));
+    if (a.state === Coin.WAIT) { const b = el("button", "", "やめる"); b.onclick = () => dialog(a.pic, "やめる？", `${a.coin} ${a.price}まいは もどるよ`, [["やめる", () => { if (Coin.answer(Family.who, a.id, Coin.CANCEL)) { Sound.play("tap"); render(); } }], ["やめない"]]); r.append(b); } return r; }));
   $("#list").replaceChildren(...Coin.wishes().map(x => card(x, left)));
   if (old.length) $("#old").append(el("h2", "", `かなった おねがい ${old.length}こ`), ...old.slice(0, 30).map(a => { const r = el("div", "row"), s = el("span"), d = a.day.split("-"); s.append(el("b", "", a.name), el("small", "", `${+d[1]}がつ ${+d[2]}にちに おねがいしたよ`)); r.append(pic(a.pic), s); return r; }));
 }
@@ -79,12 +82,12 @@ function dialog(p, title, text, btns, yes) {
   const d = $("#dlg"), box = d.firstElementChild, b = el("div", "b"); d.className = yes ? "yes" : ""; box.replaceChildren(pic(p), el("h3", "", title), el("p", "", text), b);
   btns.forEach(([t, fn], i) => { const k = el("button", i ? "" : "y", t); k.onclick = () => { d.hidden = true; Sound.play("tap"); if (fn) fn(); news(); }; b.append(k); }); d.hidden = false; say(`${title}。${text}`);
 }
-function confirmAsk(x) { Sound.play("tap"); dialog(x.pic, x.name, `コイン ${x.price}まいで おねがいする？`, [["おねがい！", () => { if (!Coin.ask(x.id)) return render(); Sound.play("clear"); Haptic.buzz("long"); render(); scrollTo({ top: 0, behavior: "smooth" }); say("おねがいしたよ。おへんじを まってね"); Family.now(); }], ["まだ"]]); }
+function confirmAsk(x) { Sound.play("tap"); dialog(x.pic, x.name, `おねがいコイン ${x.price}まいで おねがいする？`, [["おねがい！", () => { if (!Coin.ask(x.id)) return render(); Sound.play("clear"); Haptic.buzz("long"); render(); scrollTo({ top: 0, behavior: "smooth" }); say("おねがいしたよ。おへんじを まってね"); Family.now(); }], ["まだ"]]); }
 /* 大人からの返事を、1つずつ知らせる */
 function news() {
   if (!Family.who || !$("#dlg").hidden) return; const a = Coin.news()[0]; if (!a) return; Coin.seenOne(a);
   if (a.state === Coin.OK) { Sound.play("clear"); Haptic.buzz("long"); dialog(a.pic, "いいよ！ だって！", `「${a.name}」が かなうよ。たのしみだね`, [["やったー！"]], true); }
-  else dialog(a.pic, a.state === Coin.NO ? a.note || "また こんどね" : "こんかいは おやすみ", `「${a.name}」の コイン ${a.price}まいが もどったよ`, [["わかった"]]);
+  else dialog(a.pic, a.state === Coin.NO ? a.note || "また こんどね" : "こんかいは おやすみ", `「${a.name}」の ${a.coin} ${a.price}まいが もどったよ`, [["わかった"]]);
 }
 const update = () => { if (!Family.who) return; render(); news(); };
 Family.on("any", update); update();

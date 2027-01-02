@@ -5,7 +5,7 @@
      「…/kids/#k=プロジェクトID.合言葉」を開くか、「きろくの きょうゆう」に貼ると、その端末に残る。
    ・1つの文書 tsuri/<合言葉> に、端末ごとの欄 k_<端末> を持つ。自分の欄だけを書くので、同時に遊んでも消し合わない。
      かずの★は多いほう、もじの★と 実績の印（ach。もらった実績 g-…、Sランクの魚 s-…）はどちらかにあれば○、魚の数は足し算。まず端末に保存し、裏で送る。
-   ・コイン：日ごとにもらった数は、端末ごとに別々に持ち、読むときに足す（ほかの端末の分を自分の記録に混ぜない）。お願い（ask）と買い物（buy）は番号で合わせ、
+   ・おねがいコイン（coin。毎日の分）：日ごとにもらった数は、端末ごとに別々に持ち、読むときに足す（ほかの端末の分を自分の記録に混ぜない）。お願い（ask）と買い物（buy）は番号で合わせ、
      お願いは進んだほうの状態をとる。大人が決めること（set）は新しいほうをとる。残りの計算は coin.js。
    ・はこにわ（niwa）：もらった数・使った数・とった数・箱のもとは 端末ごとに別々に持ち、置いた物・はたけ・キャラクターは新しいほう、作り方・家・箱・おくりものを開けた印は どちらかにあれば○。計算は はこにわ/kura.js。
    ・data-adult を付けて読みこむと、「だれが あそぶ？」を出さない（大人用の画面）。
@@ -170,9 +170,9 @@ window.Family = (() => {
     const p = c.t.part = c.t.part || {}, used = p[part] || 0, room = part ? PART[part] - used : n;
     const lim = cap(), had = (days(who)[d] || [0])[0], got = Math.max(0, Math.min(n, lim - had, room));
     if (part) p[part] = used + got;
-    if (got) { const o = c.d[d] || [0, 0]; c.d[d] = [o[0] + got, Math.max(o[1], lim)]; if (key) c.t.keys[key] = 1; toast(`<img src="${BASE}item/coin.webp" alt="コイン">＋${got}`); }
-    if (had + got >= lim && !c.t.full) { c.t.full = 1; setTimeout(() => toast("きょうの コインは ここまで。また あした！", 1), got ? 1900 : 0); }
-    else if (part && p[part] >= PART[part] && !p[part + "-end"]) { p[part + "-end"] = 1; setTimeout(() => toast("つりの コインは ここまで。かずや もじでも もらえるよ！", 1), got ? 1900 : 0); }
+    if (got) { const o = c.d[d] || [0, 0]; c.d[d] = [o[0] + got, Math.max(o[1], lim)]; if (key) c.t.keys[key] = 1; toast(`<img src="${BASE}item/heart.webp" alt="おねがいコイン">＋${got}`); }
+    if (had + got >= lim && !c.t.full) { c.t.full = 1; setTimeout(() => toast("きょうの おねがいコインは ここまで。また あした！", 1), got ? 1900 : 0); }
+    else if (part && p[part] >= PART[part] && !p[part + "-end"]) { p[part + "-end"] = 1; setTimeout(() => toast("つりの おねがいコインは ここまで。かずや もじでも もらえるよ！", 1), got ? 1900 : 0); }
     put(keyOf("coin", who), c); if (got) touch(); return got;
   }
   /* はこにわの「そざいの はこ」。かずの おはなし1つ＝5点、もじ1つ＝1点。5点で1箱、1日3箱（中身は kura.js） */

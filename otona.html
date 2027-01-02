@@ -37,17 +37,17 @@
   <p class="sub" id="guide"></p>
   <div id="list"></div>
   <h2>設定</h2>
-  <div class="set"><span>1日にもらえるコインの上限<br><small class="sub">つりは1日6まで。実績の分は別です</small></span><input id="cap" type="number" inputmode="numeric" min="0" max="999" aria-label="1日の上限"></div>
+  <div class="set"><span>1日にもらえる おねがいコインの上限<br><small class="sub">つりは1日6まで。お願いに使えるのは、この毎日の分だけです。実績のコインは はこにわの おみせ用です</small></span><input id="cap" type="number" inputmode="numeric" min="0" max="999" aria-label="1日の上限"></div>
   <div class="set"><span>この画面を開く番号</span><button id="pin">変える</button></div>
   <div class="set"><span>ほかの端末との共有<br><small class="sub" id="shared"></small></span><button id="share">開く</button></div>
   <div id="log"></div>
 </main>
 <div id="gate"><div></div></div>
 <div id="dlg" hidden><div role="dialog" aria-modal="true"></div></div>
-<script src="family.js?v=7" data-adult></script>
+<script src="family.js?v=8" data-adult></script>
 <script src="tsuri/fish.js?v=3"></script>
 <script src="ach.js?v=6"></script>
-<script src="coin.js?v=4"></script>
+<script src="coin.js?v=5"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s), KIDS = Family.kids;
@@ -81,14 +81,14 @@ function show() { open = true; $("#gate").hidden = true; $("main").hidden = fals
 
 /* ---- 画面 ---- */
 function render() {
-  if (!open) return; const now = JSON.stringify([Family.cfg(), Object.keys(KIDS).map(w => [Coin.left(w), Family.data("ask", w)]), Family.state]); if (now === sig) return; sig = now;      // 中身が変わったときだけ描き直す
+  if (!open) return; const now = JSON.stringify([Family.cfg(), Object.keys(KIDS).map(w => [Coin.left(w), Coin.star(w), Family.data("ask", w)]), Family.state]); if (now === sig) return; sig = now;      // 中身が変わったときだけ描き直す
   const cap = Family.cap(), asks = Object.keys(KIDS).flatMap(w => Coin.asks(w)), wait = asks.filter(a => a.state === Coin.WAIT), ok = asks.filter(a => a.state === Coin.OK), name = a => `${KIDS[a.w].name}・${a.price}コイン・${day(a.day)}`;
   $("#state").textContent = Family.shared ? ({ ok: "ほかの端末と共有しています", off: "いまは つながりません。返事はこの端末に残り、あとで送ります", ng: "共有のつなぎ先が見つかりません。リンクを確かめてください" })[Family.state] || "確かめています…" : "この端末だけの記録です";
   $("#shared").textContent = Family.shared ? "つないであります" : "つないでいません";
-  $("#kids").replaceChildren(...Object.keys(KIDS).map(w => { const d = el("div"), l = Coin.left(w), g = (Family.days(w)[Family.today()] || [0])[0]; d.append(KIDS[w].name, el("b", "", Math.max(0, l)), el("small", "", `きょう ${g} / ${cap}`)); if (l < 0) d.append(el("small", "", `別々の端末で使ったため ${-l}コイン足りません。たまるまで次のお願いはできません`)); return d; }));
+  $("#kids").replaceChildren(...Object.keys(KIDS).map(w => { const d = el("div"), l = Coin.left(w), g = (Family.days(w)[Family.today()] || [0])[0]; d.append(KIDS[w].name, el("b", "", Math.max(0, l)), el("small", "", "おねがいコイン"), el("small", "", `きょう ${g} / ${cap}`), el("small", "", `実績のコイン ${Math.max(0, Coin.star(w))}`)); if (l < 0) d.append(el("small", "", `別々の端末で使ったため ${-l}コイン足りません。たまるまで次のお願いはできません`)); return d; }));
   $("#ask").replaceChildren(el("h2", "", `返事待ち ${wait.length}件`), ...(wait.length ? [] : [el("p", "sub", "いまは ありません。")]), ...wait.map(a => row(a.pic, a.name, name(a), [btn("いいよ", () => reply(a, Coin.OK), "y"), btn("ことわる", () => refuse(a))], "wait")));
   if (ok.length) $("#ask").append(el("h2", "", "約束したお願い"), ...ok.map(a => row(a.pic, a.name, name(a), [btn("かなえた", () => reply(a, Coin.DONE), "y"), btn("取り消す", () => dialog("約束を取り消しますか？", [el("p", "", `「${a.name}」の ${a.price}コインを ${KIDS[a.w].name}に戻します。`)], "取り消す", () => reply(a, Coin.BACK)))])));
-  $("#guide").textContent = `1日に${cap}コインまで貯まります。値段が ${cap * 5}コインなら、上限まで5日遊ぶとかないます。`;
+  $("#guide").textContent = `お願いには おねがいコイン（毎日の分）だけを使います。1日に${cap}コインまで貯まります。値段が ${cap * 5}コインなら、上限まで5日遊ぶとかないます。`;
   $("#list").replaceChildren(...Coin.all().sort((a, b) => a.off - b.off || a.price - b.price).map(x => row(x.pic, x.name, `${x.price}コイン・${x.who ? KIDS[x.who].name + "だけ" : "ふたりとも"}${x.off ? "・休み中" : ""}`, [btn("直す", () => edit(x))], x.off ? "off" : "")));
   if (document.activeElement !== $("#cap")) $("#cap").value = cap;
   const log = asks.filter(a => a.state !== Coin.WAIT && a.state !== Coin.OK).sort((a, b) => a.day < b.day ? 1 : -1).slice(0, 40), ST = { 1: "子どもがやめた", 2: "ことわった", 4: "かなえた", 5: "取り消した" };
