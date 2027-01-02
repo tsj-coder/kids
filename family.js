@@ -1,5 +1,6 @@
 /* だれが あそぶか（おとうと・おねえちゃん）と、記録の共有。3つのアプリと入口のページで使う共通の部品。
    ・だれが：開くたびに1回えらぶ（sessionStorage）。記録は子どもごとに別の場所（kids2-<アプリ>-<だれ>）へ残す。
+   ・いま だれかは、丸い顔の絵（face/<だれ>.webp、art/face.py で作る）で見せる。押すと えらび直せる。
    ・共有：Firebase の Firestore。つなぎ先と合言葉はこのファイルに書かない（公開ページなので）。端末で1回だけ
      「…/kids/#k=プロジェクトID.合言葉」を開くか、「きろくの きょうゆう」に貼ると、その端末に残る。
    ・1つの文書 tsuri/<合言葉> に、端末ごとの欄 k_<端末> を持つ。自分の欄だけを書くので、同時に遊んでも消し合わない。
@@ -154,7 +155,7 @@ window.Family = (() => {
 #fam .kids{display:flex;gap:14px}#fam .kid{flex:1;min-width:0;background:#fff;border-radius:24px;padding:14px 4px;font-size:clamp(17px,5vw,24px);font-weight:700;box-shadow:0 5px 0 #e4dccb;border:4px solid #f1eadb}#fam .kid.on{border-color:#5b8def}#fam .kid:active{transform:translateY(3px);box-shadow:0 2px 0 #e4dccb}
 #fam .kid img{display:block;height:min(130px,26vh);max-width:90%;object-fit:contain;margin:0 auto 8px}#fam .lk{display:inline-block;margin-top:18px;padding:8px;background:none;font-size:13px;color:#6d685e;text-decoration:underline}
 #fam p{font-size:15px;line-height:1.7;margin:0 0 10px}#fam input{width:100%;box-sizing:border-box;font-size:16px;padding:12px;border-radius:14px;border:2px solid #cfdedd}#fam .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-#fam .b{background:#f6c453;border-radius:18px;padding:12px 20px;font-size:17px;font-weight:700;white-space:nowrap}#fam .b.s{background:#eef3f2}[data-who]{font:700 15px "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;color:#3b3a36;background:#fff;border:0;border-radius:99px;padding:8px 16px;box-shadow:0 3px 0 rgba(0,0,0,.1);cursor:pointer}[data-who][hidden]{display:none}
+#fam .b{background:#f6c453;border-radius:18px;padding:12px 20px;font-size:17px;font-weight:700;white-space:nowrap}#fam .b.s{background:#eef3f2}[data-who]{position:relative;width:76px;height:76px;padding:0;border:0;border-radius:50%;background:none;box-shadow:0 4px 0 rgba(0,0,0,.12);cursor:pointer;flex:none;-webkit-tap-highlight-color:transparent}[data-who] img{display:block;width:100%;height:100%;box-sizing:border-box;border-radius:50%;border:4px solid #fff}[data-who]:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.12)}[data-who] svg{position:absolute;right:-7px;bottom:-5px;width:30px;height:30px}[data-who] i{position:absolute;left:-5px;top:-5px;width:26px;height:26px;border-radius:50%;background:#e4573d;color:#fff;font:800 18px/26px sans-serif}.bar [data-who]{width:60px;height:60px}[data-who][hidden]{display:none}
 #fam-tip{position:fixed;left:0;right:0;top:calc(10px + env(safe-area-inset-top));z-index:90;display:none;justify-content:center;pointer-events:none;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif}#fam-tip.on{display:flex}
 #fam-tip span{display:flex;align-items:center;gap:6px;background:#fff8dc;color:#7a5200;border:3px solid #f6c453;border-radius:99px;padding:4px 18px 4px 8px;font-size:26px;font-weight:800;animation:famtip 1.8s both}#fam-tip.long span{font-size:17px;padding:10px 20px;animation-duration:3.2s}#fam-tip img{width:38px;height:38px;object-fit:contain}
 @keyframes famtip{0%{transform:translateY(-70px) scale(.6)}14%{transform:none}86%{transform:none;opacity:1}100%{opacity:0}}@media (prefers-reduced-motion:reduce){#fam-tip span{animation:none}}`;
@@ -167,7 +168,7 @@ window.Family = (() => {
   const close = () => { if (box) box.remove(); };
   const kid = (w, on) => `<button class="kid${on ? " on" : ""}" data-k="${w}"><img src="${BASE}${KIDS[w].pic}" alt="">${KIDS[w].name}</button>`;
   function choose() {
-    const q = panel(`<h2>だれが あそぶ？</h2><div class="kids">${WHO.map(w => kid(w, w === who)).join("")}</div><button class="lk">おとなの かたへ：きろくの きょうゆう</button><a class="lk" href="${BASE}otona.html">おとなの がめん</a>`, !!who);
+    const q = panel(`<h2>だれが あそぶ？</h2><div class="kids">${WHO.map(w => kid(w, w === who)).join("")}</div><button class="lk">おとなの かたへ：きろくの きょうゆう${S ? state === "ng" ? "（かくにんが ひつよう）" : "（きょうゆう中）" : ""}</button><a class="lk" href="${BASE}otona.html">おとなの がめん</a>`, !!who);
     box.querySelectorAll(".kid").forEach(b => b.onclick = () => pickKid(b.dataset.k)); q(".lk").onclick = share;
   }
   function pickKid(w) { if (oldMoji()) return askMoji(w); setWho(w); }
@@ -184,8 +185,10 @@ window.Family = (() => {
     if (S) q("#fam-copy").onclick = async () => { const t = `${BASE}#k=${S.proj}.${S.code}`; try { await navigator.clipboard.writeText(t); msg.textContent = "コピーしました"; } catch (e) { inp.value = t; inp.select(); } };
     q("#fam-x").onclick = () => who || ADULT ? close() : choose(); paint();
   }
+  const SWAP = '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13.5" fill="#f6c453" stroke="#fff" stroke-width="3"/><path d="M9 12h11l-3-3M21 18H10l3 3" fill="none" stroke="#3b3a36" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';      // 「入れかえ」の しるし
   function paint() {
-    document.querySelectorAll("[data-who]").forEach(b => { b.hidden = !who; b.onclick = choose; if (who) b.innerHTML = `${KIDS[who].name}の きろく　<u>かえる</u>${S ? `<small style="display:block;font-weight:400;font-size:12px">${state === "ng" ? "きょうゆう：かくにんが ひつよう" : "きょうゆう中"}</small>` : ""}`; });
+    document.querySelectorAll("[data-who]").forEach(b => { b.hidden = !who; b.onclick = choose; if (!who) return;
+      b.setAttribute("aria-label", `いまは ${KIDS[who].name}。おすと かえられるよ`); b.innerHTML = `<img src="${BASE}face/${who}.webp" alt="">${SWAP}${S && state === "ng" ? "<i>!</i>" : ""}`; });
     const s = box && box.querySelector("#fam-state"); if (s) s.textContent = MSG[state];
   }
   const linked = location.hash.startsWith("#k=") && link(location.hash);
