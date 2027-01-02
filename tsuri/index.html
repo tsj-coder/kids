@@ -190,7 +190,7 @@
 <script src="sound.js?v=3"></script>
 <script src="fish.js?v=3"></script>
 <script src="easy.js?v=6"></script>
-<script src="rhythm.js?v=5"></script>
+<script src="rhythm.js?v=6"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -551,13 +551,16 @@ function gotButtons(f) {      // ずかんは、いま つった生き物の ペ
 function praise(live, f) {       // その場所を ぜんぶ あつめたとき
   if (!f ? gotIn(P.id) === inPlace(P.id).length : gotIn(f.at) === inPlace(f.at).length) setTimeout(() => live() && say(kinds() === allKinds() ? "すごい！ ずかんが ぜんぶ うまったよ！" : `すごい！ ${f && f.at === "rare" ? "まぼろし" : P.name}は、ぜんぶ みつけたよ！`), 7000);
 }
+/* 記録は「つれた！」が出た しゅんかんに 残す（すぐ「もどる」を押したり とじたりしても、つった魚は消えない） */
+function keep(p) {
+  const f = p.f, old = p.old = me().got[f.id] || null; me().got[f.id] = { n: (old ? old.n : 0) + 1, max: Math.max(old ? old.max : 0, p.n) }; me().seen[f.id] = 1; save();
+  if (FAM) { if (B.rank(G.sc.total) === "S") FAM.mark("s-" + f.id); FAM.earn(1, "", "tsuri"); }
+}
 function gotFish(p) {
-  const f = p.f, old = me().got[f.id]; show("s-got"); $("#s-got").scrollTop = 0; $("#s-got").classList.toggle("rare", f.rar === 5); const seq = ++gotSeq, live = () => seq === gotSeq && $("#s-got").classList.contains("on");
+  const f = p.f, old = p.old; show("s-got"); $("#s-got").scrollTop = 0; $("#s-got").classList.toggle("rare", f.rar === 5); const seq = ++gotSeq, live = () => seq === gotSeq && $("#s-got").classList.contains("on");
   const box = $("#got"); box.innerHTML = `<h2>${f.rar === 5 ? "まぼろしの " + label(f) + "！" : old ? label(f) + (P.friend ? "に あえた！" : "が つれた！") : P.friend ? "はじめて あえた！" : "はじめて つれた！"}</h2><div class="measure ${asp(f) > 1.5 ? "tall" : ""}"${narrow(f)}><img src="img/${f.id}.webp" alt=""></div><div id="gq"></div>`;
-  const sc = G.sc, rk = B.rank(sc.total); $("#got h2").insertAdjacentHTML("beforeend", `<span class="rk ${rk}">${rk}</span>`); $("#got h2").insertAdjacentHTML("afterend", B.card(sc)); if (rk === "S" && FAM) FAM.mark("s-" + f.id);
+  const sc = G.sc, rk = B.rank(sc.total); $("#got h2").insertAdjacentHTML("beforeend", `<span class="rk ${rk}">${rk}</span>`); $("#got h2").insertAdjacentHTML("afterend", B.card(sc));
   const gq = $("#gq"), rec = old ? old.max : 0;
-  // 記録は先に残す（途中でとじても、つった魚は消えない）
-  me().got[f.id] = { n: (old ? old.n : 0) + 1, max: Math.max(rec, p.n) }; save(); if (FAM) FAM.earn(1, "", "tsuri");
   const ask = (t, sp) => { gq.innerHTML = `<p class="q"></p>`; gq.firstChild.textContent = t; const b = document.createElement("button"); b.className = "say"; b.textContent = "🔊"; b.setAttribute("aria-label", "もういちど きく"); b.onclick = () => say(sp || t); gq.firstChild.append(b); say(sp || t); };
   function name6() {
     const chars = [...f.name], look = { "ソ": "ン", "ン": "ソ", "シ": "ツ", "ツ": "シ", "ク": "ワ", "ワ": "ク", "コ": "ユ", "ユ": "コ", "ナ": "メ", "メ": "ナ", "マ": "ア", "ア": "マ", "ウ": "ワ" };

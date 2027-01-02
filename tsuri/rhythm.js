@@ -108,7 +108,7 @@ const B = {
   },
   end() {
     const F = G.F, f = F.p.f, pt = this.total(), ok = pt >= this.need(f); this.stop(); F.run = null; G.sc.total = pt; G.sc.need = this.need(f); me().rh = (me().rh || 0) + 1; me().bad = ok ? 0 : (me().bad || 0) + 1; G.sc.combo = this.best;
-    if (ok) { G.phase = "caught"; G.pt = 1.3; save(); Sound.play("splash"); Sound.play("clear"); Haptic.buzz("long"); splash(F.x, F.y, 24); cue(P.friend ? "なかよく なれた！" : "つれた！", true); return; }
+    if (ok) { G.phase = "caught"; G.pt = 1.3; keep(F.p); Sound.play("splash"); Sound.play("clear"); Haptic.buzz("long"); splash(F.x, F.y, 24); cue(P.friend ? "なかよく なれた！" : "つれた！", true); return; }
     save(); G.phase = "lost"; G.pt = 1.5; Sound.play("snap"); Haptic.buzz("long"); splash(F.x, F.y, 14); cue(P.friend ? "およいで いっちゃった！" : "にげられた！", true);
   },
   /* 点が たりなかったとき。同じ魚に もう1回だけ ちょうせんできる */
