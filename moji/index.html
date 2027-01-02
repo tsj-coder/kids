@@ -168,7 +168,7 @@
 </div>
 <div class="grass"></div>
 
-<script src="../family.js"></script>
+<script src="../family.js?v=4"></script>
 <script src="sound.js"></script>
 <script src="strokes.js"></script>
 <script>
@@ -225,7 +225,7 @@ const FAM = window.Family, KEY = FAM ? FAM.key("moji") : "hiragana-nazori-v1";  
 let done = {};
 try { done = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
 const dkey = c => (mode === "hira" ? c : mode + ":" + c);
-function markDone(ch) { done[dkey(ch)] = 1; try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} if (FAM) FAM.touch(); }
+function markDone(ch) { done[dkey(ch)] = 1; try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} if (FAM) { FAM.touch(); FAM.earn(1, "m:" + dkey(ch)); } }      // コインは 同じ字 1日1回
 if (FAM) FAM.on("moji", s => { done = s; if ($("#s-list").classList.contains("on")) renderTable(); });
 
 /* ---- 一覧 ---- */

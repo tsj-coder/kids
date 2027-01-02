@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>じっせきと アイテム</title>
+<title>じっせきと コイン</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="icon-180.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,10 +17,8 @@
   .back, .snd { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; justify-content: center; padding: 0 16px; border-radius: 24px; background: #fff; box-shadow: 0 3px 0 #e4dccb; font-weight: 700; text-decoration: none; color: inherit; }
   .snd { margin-left: auto; } @media (min-width: 620px) { .snd { order: 2; margin: 0; } }
   h1 { font-size: clamp(23px, 6.4vw, 30px); margin: 14px 0 10px; text-align: center; }
-  .items { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; background: #fffdf8; border-radius: 24px; padding: 12px 8px; box-shadow: 0 5px 0 #e4dccb; }
-  .items div { text-align: center; font-size: clamp(12px, 3.3vw, 15px); font-weight: 700; white-space: nowrap; } .items img { display: block; height: 58px; max-width: 90%; object-fit: contain; margin: 0 auto 4px; } .items b { display: block; font-size: 24px; line-height: 1.1; }
-  .items .zero img { filter: grayscale(1) opacity(.35); }
-  .note { text-align: center; font-size: 14px; color: #6d685e; margin: 12px 0 0; }
+  .purse { display: flex; align-items: center; justify-content: center; gap: 10px 14px; flex-wrap: wrap; background: #fffdf8; border-radius: 24px; padding: 12px 16px; box-shadow: 0 5px 0 #e4dccb; } .purse img { width: 60px; height: 60px; object-fit: contain; } .purse b { font-size: 42px; line-height: 1; } .purse span { font-weight: 700; } .purse small { display: block; font-weight: 400; font-size: 14px; color: #6d685e; }
+  .purse a { background: #f6c453; color: inherit; text-decoration: none; font-weight: 800; border-radius: 20px; padding: 12px 18px; box-shadow: 0 4px 0 #d99a13; white-space: nowrap; }
   h2 { display: flex; align-items: center; gap: 10px; font-size: 21px; margin: 24px 2px 10px; flex-wrap: wrap; } h2 img { width: 40px; height: 40px; border-radius: 11px; } h2 small { font-size: 14px; color: #6d685e; margin-left: auto; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 10px; }
   .a { background: #fff; border-radius: 20px; padding: 12px; display: flex; align-items: center; gap: 12px; text-align: left; border: 3px solid transparent; min-height: 92px; width: 100%; cursor: default; }
@@ -39,37 +37,38 @@
 <body>
 <main>
   <div class="bar"><a class="back" href="./">← アプリえらび</a><button class="snd"></button><button data-who hidden></button></div>
-  <h1>じっせきと アイテム</h1>
-  <div class="items" id="items"></div>
-  <p class="note">アイテムは、これから できる ゲームで つかえるよ。</p>
+  <h1>じっせきと コイン</h1>
+  <div class="purse"><img src="item/coin.webp" alt=""><b id="left"></b><span>コイン<small id="today"></small></span><a href="onegai.html">おねがいを する →</a></div>
   <div id="list"></div>
 </main>
 <div id="get" hidden><div role="dialog" aria-modal="true"></div></div>
-<script src="family.js?v=3"></script>
+<script src="family.js?v=4"></script>
 <script src="tsuri/sound.js?v=3"></script>
 <script src="tsuri/fish.js?v=3"></script>
-<script src="ach.js?v=3"></script>
+<script src="ach.js?v=4"></script>
+<script src="coin.js?v=4"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
 Sound.attach($(".snd"));
 function say(t) { if (!("speechSynthesis" in window) || !Sound.on) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t), v = Voice.pick("ja"); u.lang = "ja-JP"; u.rate = .95; if (v) u.voice = v; u.pitch = Voice.isLow(v) ? 1.6 : 1.15; Sound.duck(Math.max(1500, t.length * 180)); speechSynthesis.speak(u); }
 const APP = { kazu: ["かずブロック", "kazu/icon-180.png?v=2"], moji: ["もじ なぞり", "moji/icon-180.png?v=2"], tsuri: ["さかなつり", "tsuri/icon-180.png"] };
+const pic = n => n >= Ach.BIG ? "box" : "coin";      // 大きな実績は たからばこの絵
 function card(a) {
-  const b = document.createElement(a.ready ? "button" : "div"), item = a.item || a.steps.at(-1)[1]; b.className = "a" + (a.ready ? " ready" : a.all ? " all" : "");
-  b.innerHTML = `<span class="it"><img src="item/${item}.webp" alt="${Ach.ITEMS[item]}">${a.all ? "" : `<i>×${a.num}</i>`}</span><span class="tx"><b>${a.t}</b><span class="br" style="display:block"><i style="width:${Math.min(100, a.v / a.goal * 100)}%"></i></span><small>${a.ready ? '<span class="go">もらう！</span>' : a.all ? "ぜんぶ たっせい！" : `<span>${a.v} / ${a.goal}${a.u}</span>`}<em>${"★".repeat(a.got)}<span style="color:#ddd6c6">${"★".repeat(a.steps.length - a.got)}</span></em></small></span>`;
+  const b = document.createElement(a.ready ? "button" : "div"), n = a.num || a.steps.at(-1)[1]; b.className = "a" + (a.ready ? " ready" : a.all ? " all" : "");
+  b.innerHTML = `<span class="it"><img src="item/${pic(n)}.webp" alt="コイン">${a.all ? "" : `<i>${a.num}</i>`}</span><span class="tx"><b>${a.t}</b><span class="br" style="display:block"><i style="width:${Math.min(100, a.v / a.goal * 100)}%"></i></span><small>${a.ready ? '<span class="go">もらう！</span>' : a.all ? "ぜんぶ たっせい！" : `<span>${a.v} / ${a.goal}${a.u}</span>`}<em>${"★".repeat(a.got)}<span style="color:#ddd6c6">${"★".repeat(a.steps.length - a.got)}</span></em></small></span>`;
   if (a.ready) b.onclick = () => take(a); return b;
 }
 function render() {
-  const has = Ach.items(), n = Ach.nums(), list = Ach.list(); $("#items").innerHTML = Object.entries(Ach.ITEMS).map(([k, t]) => `<div class="${has[k] ? "" : "zero"}"><img src="item/${k}.webp" alt=""><b>${has[k]}</b>${t}</div>`).join("");
+  const n = Ach.nums(), list = Ach.list(), cap = Family.cap(), got = (Family.days()[Family.today()] || [0])[0]; $("#left").textContent = Math.max(0, Coin.left()); $("#today").textContent = got >= cap ? "きょうの ぶんは もらったよ" : `きょう あそんで ${got} / ${cap}`;
   const sum = { kazu: `おはなし ${n.st}こ・★3つ ${n.star}こ`, moji: `なぞった もじ ${n.moji}じ`, tsuri: `${n.kinds + n.rare}しゅるい・${n.fish}ひき` }, box = $("#list"); box.innerHTML = "";
   Object.entries(APP).forEach(([k, [t, ic]]) => { const h = document.createElement("h2"); h.innerHTML = `<img src="${ic}" alt="">${t}<small>${sum[k]}</small>`; const g = document.createElement("div"); g.className = "grid"; g.append(...list.filter(a => a.app === k).sort((a, b) => b.ready - a.ready).map(card)); box.append(h, g); });
 }
 function take(a) {
-  const name = Ach.ITEMS[a.item]; Ach.take(a); Sound.play("clear"); Haptic.buzz("long"); say(`${a.t}。${name}を ${a.num}こ もらったよ！`);
-  $("#get > div").innerHTML = `<img src="item/${a.item}.webp" alt=""><h3>${name} ×${a.num}</h3><p>「${a.t}」 ${a.goal}${a.u} たっせい！</p><button>やったー！</button>`; $("#get").hidden = false; $("#get button").onclick = () => { $("#get").hidden = true; Sound.play("tap"); }; render();
+  Ach.take(a); Sound.play("clear"); Haptic.buzz("long"); say(`${a.t}。コインを ${a.num}まい もらったよ！`);
+  $("#get > div").innerHTML = `<img src="item/${pic(a.num)}.webp" alt=""><h3>コイン ＋${a.num}</h3><p>「${a.t}」 ${a.goal}${a.u} たっせい！</p><button>やったー！</button>`; $("#get").hidden = false; $("#get button").onclick = () => { $("#get").hidden = true; Sound.play("tap"); }; render();
 }
-["kazu", "moji", "tsuri", "ach"].forEach(k => Family.on(k, render)); if (Family.who) render();
+["kazu", "moji", "tsuri", "ach", "coin"].forEach(k => Family.on(k, render)); if (Family.who) render();
 addEventListener("pageshow", () => { if (Family.who) render(); });
 </script>
 </body>

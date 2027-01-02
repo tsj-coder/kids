@@ -20,8 +20,9 @@
     box-shadow: 0 5px 0 #e4dccb; text-decoration: none; color: inherit; margin-bottom: 16px; box-sizing: border-box; }
   a.app img { width: 72px; height: 72px; border-radius: 18px; }
   a.app b { font-size: 22px; display: block; }
-  #badge { font-style: normal; font-size: 15px; background: #e4573d; color: #fff; border-radius: 99px; padding: 2px 11px; margin-left: 8px; white-space: nowrap; vertical-align: 3px; }
+  .bd { font-style: normal; font-size: 15px; background: #e4573d; color: #fff; border-radius: 99px; padding: 2px 11px; margin-left: 8px; white-space: nowrap; vertical-align: 3px; }
   a.app small { color: #8a857a; font-size: 14px; }
+  .bd[hidden] { display: none; } .otona { color: #6d685e; font-size: 15px; padding: 12px; }
   .how { width: min(420px, 100%); font-size: 14px; color: #6d685e; line-height: 1.7; margin-top: 10px; }
 </style>
 </head>
@@ -31,17 +32,23 @@
   <a class="app" href="kazu/"><img src="kazu/icon-180.png?v=2" alt=""><span><b>かずブロック</b><small>かぞえる・けいさん・とけい・かたち（3さい・6さい）</small></span></a>
   <a class="app" href="moji/"><img src="moji/icon-180.png?v=2" alt=""><span><b>もじ なぞり</b><small>ひらがな・カタカナ・すうじ・ABC・1ねんせいの かんじ</small></span></a>
   <a class="app" href="tsuri/"><img src="tsuri/icon-180.png" alt=""><span><b>さかなつり</b><small>つり・かず・ながさ・さかなの なまえ（3さい・6さい）</small></span></a>
-  <a class="app" href="kiroku.html"><img src="item/box.webp" alt="" style="object-fit:contain"><span><b>じっせきと アイテム<i id="badge" hidden></i></b><small>がんばった きろくを 見て、アイテムを もらおう</small></span></a>
+  <a class="app" href="kiroku.html"><img src="item/box.webp" alt="" style="object-fit:contain"><span><b>じっせきと コイン<i id="badge" class="bd" hidden></i></b><small>がんばった きろくを 見て、コインを もらおう</small></span></a>
+  <a class="app" href="onegai.html"><img src="item/coin.webp" alt="" style="object-fit:contain"><span><b>おねがい<i id="news" class="bd" hidden></i></b><small id="purse">コインを ためて、おねがいを しよう</small></span></a>
+  <a class="otona" href="otona.html">おとなの がめん<i id="wait" class="bd" hidden></i></a>
   <div class="how">
     ホーム画面に置くには、このページで、iPhone・iPad は Safari の共有ボタン →「ホーム画面に追加」、Android は Chrome のメニュー →「ホーム画面に追加」。
     <br>広告・課金はありません。外部への通信は「きろくの きょうゆう」をつないだときだけです。ひらがな・カタカナ・漢字の書き順の線は KanjiVG（CC BY-SA 3.0）を使っています。
   </div>
-<script src="family.js?v=3"></script>
+<script src="family.js?v=4"></script>
 <script src="tsuri/fish.js?v=3"></script>
-<script src="ach.js?v=3"></script>
+<script src="ach.js?v=4"></script>
+<script src="coin.js?v=4"></script>
 <script>
-  const paint = () => { const n = Family.who ? Ach.list().filter(a => a.ready).length : 0, b = document.querySelector("#badge"); b.hidden = !n; b.textContent = n + "こ もらえるよ"; };
-  Family.on("ach", paint); new MutationObserver(paint).observe(document.querySelector("[data-who]"), { childList: true, attributes: true }); addEventListener("pageshow", paint); paint();
+  const $ = s => document.querySelector(s);
+  const paint = () => { const n = Family.who ? Ach.list().filter(a => a.ready).length : 0, b = document.querySelector("#badge"); b.hidden = !n; b.textContent = n + "こ もらえるよ";
+    const k = Family.who ? Coin.news().length : 0, w = Coin.waiting().length; $("#news").hidden = !k; $("#news").textContent = "おへんじが きたよ"; $("#wait").hidden = !w; $("#wait").textContent = `へんじまち ${w}`;
+    $("#purse").textContent = Family.who ? `コイン ${Math.max(0, Coin.left())}まい` : "コインを ためて、おねがいを しよう"; };
+  Family.on("any", paint); new MutationObserver(paint).observe(document.querySelector("[data-who]"), { childList: true, attributes: true }); addEventListener("pageshow", paint); paint();
 </script>
 </body>
 </html>

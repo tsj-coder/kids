@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>おとなの がめん</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-180.png?v=2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#eef3f2">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; min-height: 100vh; background: #eef3f2; color: #33322e; font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif; font-size: 16px; line-height: 1.5; }
+  button, input, select { font: inherit; color: inherit; } button { border: 0; cursor: pointer; touch-action: manipulation; border-radius: 14px; min-height: 46px; padding: 0 16px; background: #e6ecea; font-weight: 700; } button.y { background: #2f7d6d; color: #fff; }
+  input, select { width: 100%; min-height: 46px; border: 2px solid #cfdedd; border-radius: 12px; padding: 6px 12px; background: #fff; font-size: 16px; }
+  main { width: min(760px, 100%); margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) 14px calc(36px + env(safe-area-inset-bottom)); }
+  .back { display: inline-flex; align-items: center; min-height: 46px; padding: 0 16px; border-radius: 23px; background: #fff; font-weight: 700; text-decoration: none; color: inherit; }
+  h1 { font-size: 24px; margin: 14px 0 4px; } h2 { font-size: 18px; margin: 28px 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; } .sub { color: #605d55; font-size: 14px; margin: 0 0 8px; }
+  .c { background: #fff; border-radius: 18px; padding: 12px 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .c img.p { width: 56px; height: 56px; object-fit: contain; flex: none; } .c .t { flex: 1 1 170px; min-width: 0; overflow-wrap: anywhere; } .c .t b { display: block; } .c .t small { color: #605d55; } .c .bt { display: flex; gap: 8px; } .c.off { opacity: .6; } .c.wait { border: 3px solid #f0b53a; }
+  .kids { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .kids div { background: #fff; border-radius: 18px; padding: 12px; text-align: center; } .kids b { display: block; font-size: 30px; line-height: 1.2; } .kids small { color: #605d55; display: block; }
+  .set { background: #fff; border-radius: 18px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; margin-bottom: 10px; } .set span { flex: 1; } .set input { width: 92px; text-align: right; }
+  #gate, #dlg { position: fixed; inset: 0; z-index: 20; display: flex; overflow: auto; padding: 16px; } #gate { background: #eef3f2; } #dlg { background: rgba(40,60,70,.6); z-index: 30; } [hidden] { display: none !important; }
+  #gate > div, #dlg > div { margin: auto; width: min(440px, 100%); background: #fff; border-radius: 24px; padding: 20px 18px; } #gate h2, #dlg h2 { margin: 0 0 8px; font-size: 20px; } #gate p, #dlg p { margin: 0 0 12px; } #gate .pin { font-size: 30px; letter-spacing: .5em; text-align: center; padding-left: 1em; } .err { color: #b3261e; min-height: 1.5em; font-weight: 700; margin: 8px 0 !important; }
+  .stack { display: flex; flex-direction: column; gap: 10px; } .two { display: flex; gap: 10px; } .two > * { flex: 1; } label { display: block; font-weight: 700; margin-bottom: 12px; } label small { font-weight: 400; color: #605d55; } label.chk { display: flex; align-items: center; gap: 10px; } label.chk input { width: 24px; min-height: 24px; }
+  .pics { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 12px; } .pics button { padding: 4px; min-height: 0; aspect-ratio: 1; background: #f4f7f6; border: 3px solid transparent; } .pics button.on { border-color: #2f7d6d; } .pics img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .link { color: inherit; background: none; text-decoration: underline; font-weight: 400; font-size: 15px; }
+</style>
+</head>
+<body>
+<main hidden>
+  <a class="back" href="./">← アプリえらび</a>
+  <h1>おとなの がめん</h1>
+  <p class="sub" id="state"></p>
+  <div class="kids" id="kids"></div>
+  <div id="ask"></div>
+  <h2>お願いと値段 <button class="y" id="add">＋ 足す</button></h2>
+  <p class="sub" id="guide"></p>
+  <div id="list"></div>
+  <h2>設定</h2>
+  <div class="set"><span>1日にもらえるコインの上限<br><small class="sub">実績の分は別です</small></span><input id="cap" type="number" inputmode="numeric" min="0" max="999" aria-label="1日の上限"></div>
+  <div class="set"><span>この画面を開く番号</span><button id="pin">変える</button></div>
+  <div class="set"><span>ほかの端末との共有<br><small class="sub" id="shared"></small></span><button id="share">開く</button></div>
+  <div id="log"></div>
+</main>
+<div id="gate"><div></div></div>
+<div id="dlg" hidden><div role="dialog" aria-modal="true"></div></div>
+<script src="family.js?v=4" data-adult></script>
+<script src="tsuri/fish.js?v=3"></script>
+<script src="ach.js?v=4"></script>
+<script src="coin.js?v=4"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s), KIDS = Family.kids;
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const btn = (t, fn, cls) => { const b = el("button", cls, t); b.type = "button"; b.onclick = fn; return b; };
+const pic = p => Object.assign(el("img", "p"), { src: `wish/${Coin.PICS.includes(p) ? p : "present"}.webp`, alt: "" });
+const row = (p, title, sub, btns, cls = "") => { const c = el("div", "c " + cls), t = el("div", "t"), b = el("div", "bt"); t.append(el("b", "", title), el("small", "", sub)); b.append(...btns); c.append(pic(p), t, b); return c; };
+const day = d => `${+d.split("-")[1]}月${+d.split("-")[2]}日`;
+let open = false, sig = "";
+
+/* ---- 番号 ---- */
+const gate = (...kids) => { $("#gate").hidden = false; $("main").hidden = true; $("#gate > div").replaceChildren(...kids, Object.assign(el("a", "link", "← アプリえらび"), { href: "./", style: "display:block;text-align:center;margin-top:14px" })); };
+function pinBox(done) { const i = el("input", "pin"); i.type = "password"; i.inputMode = "numeric"; i.maxLength = 4; i.autocomplete = "off"; i.setAttribute("aria-label", "4けたの番号"); i.oninput = () => { i.value = i.value.replace(/\D/g, ""); if (i.value.length === 4) done(i.value, i); }; setTimeout(() => i.focus(), 50); return i; }
+async function start() {
+  open = false; $("#dlg").hidden = true;
+  if (Family.cfg().pin) return enter();
+  /* 番号がまだ届いていないだけかもしれないので、先に共有の記録を受けとる。勝手に新しい番号を決めると、家族の番号が変わってしまう */
+  if (Family.shared) { gate(el("h2", "", "確かめています…")); await Family.now(); if (Family.cfg().pin) return enter(); if (Family.state !== "ok") return gate(el("h2", "", "つながりません"), el("p", "", "共有の記録を受けとれませんでした。電波のあるところで、もう一度ためしてください。"), btn("もう一度", start, "y")); return make(); }
+  const s = el("div", "stack"); s.append(btn("共有リンクをつなぐ", () => Family.share(), "y"), btn("この端末だけで使う", make));
+  gate(el("h2", "", "はじめに"), el("p", "", "子どものiPadと記録を共有しているときは、先に共有リンクをつないでください。子どもの端末だけで使うときは、そのまま進めます。"), s);
+}
+function enter() {
+  const e = el("p", "err"); gate(el("h2", "", "4けたの番号を入れてください"), pinBox((v, i) => { if (v === (Family.cfg().pin || [])[0]) return show(); e.textContent = "番号がちがいます"; i.value = ""; }), e, btn("番号を忘れた", forgot, "link"));
+}
+function make(back) { const e = el("p", "err"); let first = ""; const h = el("h2", "", "4けたの番号を決めてください"); gate(h, el("p", "", "子どもが自分で「いいよ」を押せないようにする番号です。ほかで使っている暗証番号は使わないでください。"), pinBox((v, i) => { if (!first) { first = v; i.value = ""; h.textContent = "もう一度、同じ番号を入れてください"; e.textContent = ""; } else if (first === v) { Family.setCfg("pin", [v]); show(); } else { first = ""; i.value = ""; h.textContent = "4けたの番号を決めてください"; e.textContent = "同じ番号ではありませんでした"; } }), e, ...(back === true ? [btn("やめる", show)] : [])); }
+function forgot() {
+  const a = 12 + Math.floor(Math.random() * 87), b = 12 + Math.floor(Math.random() * 87), i = el("input"), e = el("p", "err"); i.inputMode = "numeric"; i.setAttribute("aria-label", "答え");
+  gate(el("h2", "", "番号を決め直す"), el("p", "", `大人の確認です。 ${a} × ${b} ＝ ?`), i, e, btn("答える", () => { if (+i.value === a * b) make(); else { forgot(); $("#gate .err").textContent = "答えがちがいます"; } }, "y"));
+}
+function show() { open = true; $("#gate").hidden = true; $("main").hidden = false; sig = ""; render(); Family.now(); }
+
+/* ---- 画面 ---- */
+function render() {
+  if (!open) return; const now = JSON.stringify([Family.cfg(), Object.keys(KIDS).map(w => [Coin.left(w), Family.data("ask", w)]), Family.state]); if (now === sig) return; sig = now;      // 中身が変わったときだけ描き直す
+  const cap = Family.cap(), asks = Object.keys(KIDS).flatMap(w => Coin.asks(w)), wait = asks.filter(a => a.state === Coin.WAIT), ok = asks.filter(a => a.state === Coin.OK), name = a => `${KIDS[a.w].name}・${a.price}コイン・${day(a.day)}`;
+  $("#state").textContent = Family.shared ? ({ ok: "ほかの端末と共有しています", off: "いまは つながりません。返事はこの端末に残り、あとで送ります", ng: "共有のつなぎ先が見つかりません。リンクを確かめてください" })[Family.state] || "確かめています…" : "この端末だけの記録です";
+  $("#shared").textContent = Family.shared ? "つないであります" : "つないでいません";
+  $("#kids").replaceChildren(...Object.keys(KIDS).map(w => { const d = el("div"), l = Coin.left(w), g = (Family.days(w)[Family.today()] || [0])[0]; d.append(KIDS[w].name, el("b", "", Math.max(0, l)), el("small", "", `きょう ${g} / ${cap}`)); if (l < 0) d.append(el("small", "", `別々の端末で使ったため ${-l}コイン足りません。たまるまで次のお願いはできません`)); return d; }));
+  $("#ask").replaceChildren(el("h2", "", `返事待ち ${wait.length}件`), ...(wait.length ? [] : [el("p", "sub", "いまは ありません。")]), ...wait.map(a => row(a.pic, a.name, name(a), [btn("いいよ", () => reply(a, Coin.OK), "y"), btn("ことわる", () => refuse(a))], "wait")));
+  if (ok.length) $("#ask").append(el("h2", "", "約束したお願い"), ...ok.map(a => row(a.pic, a.name, name(a), [btn("かなえた", () => reply(a, Coin.DONE), "y"), btn("取り消す", () => dialog("約束を取り消しますか？", [el("p", "", `「${a.name}」の ${a.price}コインを ${KIDS[a.w].name}に戻します。`)], "取り消す", () => reply(a, Coin.BACK)))])));
+  $("#guide").textContent = `1日に${cap}コインまで貯まります。値段が ${cap * 5}コインなら、上限まで5日遊ぶとかないます。`;
+  $("#list").replaceChildren(...Coin.all().sort((a, b) => a.off - b.off || a.price - b.price).map(x => row(x.pic, x.name, `${x.price}コイン・${x.who ? KIDS[x.who].name + "だけ" : "ふたりとも"}${x.off ? "・休み中" : ""}`, [btn("直す", () => edit(x))], x.off ? "off" : "")));
+  if (document.activeElement !== $("#cap")) $("#cap").value = cap;
+  const log = asks.filter(a => a.state !== Coin.WAIT && a.state !== Coin.OK).sort((a, b) => a.day < b.day ? 1 : -1).slice(0, 40), ST = { 1: "子どもがやめた", 2: "ことわった", 4: "かなえた", 5: "取り消した" };
+  $("#log").replaceChildren(...(log.length ? [el("h2", "", "これまでのお願い"), ...log.map(a => row(a.pic, a.name, `${name(a)}・${ST[a.state]}`, []))] : []));
+}
+const send = () => { sig = ""; render(); Family.now(); };
+function reply(a, st, note) { Coin.answer(a.w, a.id, st, note); send(); }
+function refuse(a) { const s = el("div", "stack"); Coin.NOTES.forEach((t, i) => i && s.append(btn(`「${t}」`, () => { $("#dlg").hidden = true; reply(a, Coin.NO, i); }))); dialog("ひとことを選んでください", [el("p", "", `「${a.name}」をことわり、${a.price}コインを戻します。`), s]); }
+function dialog(title, kids, yes, fn) { const two = el("div", "two"); two.style.marginTop = "12px"; two.append(btn("やめる", () => $("#dlg").hidden = true)); if (yes) two.append(btn(yes, () => { if (fn() !== false) $("#dlg").hidden = true; }, "y")); $("#dlg > div").replaceChildren(el("h2", "", title), ...kids, two); $("#dlg").hidden = false; }
+function edit(x) {
+  const isNew = !x; x = x || { id: Family.uid(), name: "", pic: "present", price: Family.cap() * 5 || 100, who: "", off: 0 }; let p = x.pic;
+  const f = (t, i, s) => { const l = el("label", "", t); if (s) l.append(" ", s); l.append(i); return l; }, name = el("input"), price = el("input"), who = el("select"), off = el("input"), days = el("small"), err = el("p", "err"), pics = el("div", "pics");
+  name.maxLength = 24; name.value = x.name; name.placeholder = "例：どうぶつえんに いく"; price.type = "number"; price.inputMode = "numeric"; price.min = 1; price.value = x.price; off.type = "checkbox"; off.checked = !!x.off;
+  [["", "ふたりとも"], ...Object.entries(KIDS).map(([w, k]) => [w, k.name + "だけ"])].forEach(([v, t]) => who.append(new Option(t, v, false, v === x.who)));
+  const est = () => days.textContent = +price.value > 0 && Family.cap() ? `（上限まで遊んで 約${Math.ceil(price.value / Family.cap())}日分）` : ""; price.oninput = est; est();
+  Coin.PICS.forEach(k => { const b = btn("", () => { p = k; [...pics.children].forEach(c => c.classList.toggle("on", c === b)); }, k === p ? "on" : ""); b.append(pic(k)); b.setAttribute("aria-label", "絵 " + k); pics.append(b); });
+  const chk = el("label", "chk"); chk.append(off, "休みにする（子どもの画面に出さない）");
+  dialog(isNew ? "お願いを足す" : "お願いを直す", [f("名前（ひらがなで、24字まで）", name), f("値段", price, days), f("だれ用", who), pics, ...(isNew ? [] : [chk]), err], "保存", () => {
+    const n = name.value.trim(), v = Math.floor(+price.value); if (!n || !(v >= 1 && v <= 9999)) { err.textContent = n ? "値段は 1〜9999 で入れてください" : "名前を入れてください"; return false; }
+    Family.setCfg("w", [n, p, v, who.value, off.checked ? 1 : 0], x.id); send();
+  });
+}
+$("#add").onclick = () => edit(); $("#pin").onclick = () => { open = false; make(true); }; $("#share").onclick = () => Family.share();
+$("#cap").onchange = e => { const v = Math.floor(+e.target.value); if (e.target.value !== "" && v >= 0 && v <= 999) Family.setCfg("cap", [v]); else e.target.value = Family.cap(); e.target.blur(); send(); };
+Family.on("any", () => { if (open) render(); else if (Family.shared && $("#gate h2") && $("#gate h2").textContent === "はじめに") start(); });
+/* 開いたまま1分以上 離れたら、番号を聞き直す */
+let away = 0; document.addEventListener("visibilitychange", () => { if (document.hidden) away = Date.now(); else if (open && Date.now() - away > 60000) start(); }); addEventListener("pageshow", e => { if (e.persisted) start(); });
+setInterval(() => { if (!document.hidden && open) Family.now().then(render); }, 30000);
+start();
+</script>
+</body>
+</html>
