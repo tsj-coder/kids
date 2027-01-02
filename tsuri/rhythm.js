@@ -1,5 +1,5 @@
 /* 6さい用のつり：①なげる（パワーゲージ） → ②Hit!で ひきあげる → ③リズムバトル。
-   それぞれに点がつき、あわせて 合格の点（NEED）に とどけば つれる。満点は なげる20・Hit20・バトル60（えさの問題に1回で正解すると +5）。
+   それぞれに点がつき、あわせて 合格の点（NEED）に とどけば つれる。満点は なげる20・Hit20・バトル60。
    index.html の道具（G・S・drawFish・say など）を使う */
 "use strict";
 const B = {
@@ -8,8 +8,8 @@ const B = {
   CASTPT: [[.05, 20, "ぴったり！"], [.11, 15, "いいね！"], [.2, 9, "まあまあ"], [9, 4, ""]],      // ねらいとの ずれ（ゲージの長さが1）と 点
   HITPT: [[.6, 20, "はやい！"], [1, 14, "いいね！"], [1.6, 8, "ぎりぎり！"]],                  // Hit! から さわるまでの秒数と 点。1.6秒を すぎると にげる
   PERFECT: .1, GOOD: .19, LATE: .26,                       // 矢じるしの ずれ（秒）。ぴったり＝1、いいね＝.7、おしい＝.35
-  NEED: [0, 60, 64, 68, 72, 72],                           // 合格の点（出やすさ rar ごと。4ぬし・5まぼろし）。はじめの3回は -14、にげられるたびに -6（つれたら もどる）
-  BPM: [78, 88, 96, 106, 114], BARS: [4, 5, 6, 7, 8],      // 曲の はやさと 長さ（1小節＝4拍）
+  NEED: [0, 56, 60, 64, 68, 68],                           // 合格の点（出やすさ rar ごと。4ぬし・5まぼろし）。はじめの3回は -14、にげられるたびに -6（つれたら もどる）
+  BPM: [78, 88, 96, 106, 114], BARS: [3, 3, 4, 4, 5],      // 曲の はやさと 長さ（1小節＝4拍）
   PAT: [                                                   // 1小節の中で 矢じるしが来る拍
     [[0, 2], [0, 2], [0, 1, 2]],
     [[0, 2], [0, 1, 2], [0, 2, 3], [0, 1, 2]],
@@ -22,7 +22,7 @@ const B = {
 
   /* ---- ①なげる ---- */
   aim() {
-    this.stop(); Object.assign(this, { pw: 0, ct: 0, charging: false, fly: 0, castWord: "" }); G.sc = { bait: G.good ? 5 : 0, cast: 0, hit: 0, beat: 0 };
+    this.stop(); Object.assign(this, { pw: 0, ct: 0, charging: false, fly: 0, castWord: "" }); G.sc = { cast: 0, hit: 0, beat: 0 };
     const r = G.pool.find(p => p.f.rar === 5); this.sel = r || G.pool.slice().sort((a, b) => Math.abs(a.x - W / 2) - Math.abs(b.x - W / 2))[0];
     $("#cast").hidden = false; $("#cast b").textContent = P.friend ? "おして ボールを なげる" : "ながく おして なげる"; this.fitUi();
   },
@@ -73,7 +73,7 @@ const B = {
     if (this.novice() && !again) { cue("かさなったら おなじボタン！"); say("やじるしが ながれてくるよ。まるに かさなったら、おなじ ボタンを おそう"); } else cue(again ? "さいしょから もういちど！" : P.friend ? "リズムで なかよく なろう！" : "リズムバトル！", true);
   },
   go() { cue(""); hush(); this.clock = Sound.battle({ bpm: this.bpm, lead: 4, beats: this.beats, notes: this.notes.map(n => ({ b: n.b, d: n.d })) }); },
-  total() { const s = G.sc; return Math.min(100, Math.round(s.bait + s.cast + s.hit + s.beat)); },
+  total() { const s = G.sc; return Math.min(100, Math.round(s.cast + s.hit + s.beat)); },
   meter() { const n = this.total(), ok = n >= this.need(G.F.p.f), i = $("#hud .tens i"); i.style.transform = `scaleX(${n / 100})`; i.style.background = ok ? "#ffc53d" : "#62c46a"; $("#hud .pt").textContent = `${n}てん`; $("#hud .ok").textContent = ok ? "つれるよ！" : `★ ${this.need(G.F.p.f)}てんで つれる`; },
   press(d) {
     const pad = $$("#pads .pad")[d]; pad.classList.add("on"); setTimeout(() => pad.classList.remove("on"), 110);
@@ -97,7 +97,7 @@ const B = {
     // 点が たまるほど、魚が 手前に よってくる
     const base = this.total() - G.sc.beat, want = this.total() >= this.need(f) ? .04 : lerp(.95, .25, clamp(G.sc.beat / Math.max(1, this.need(f) - base), 0, 1));
     F.d += (want - F.d) * Math.min(1, dt * 1.5); F.x += (F.tx - F.x) * Math.min(1, dt * 4); F.dive += (0 - F.dive) * Math.min(1, dt * 3);
-    F.y = lerp(nearY(), farY(), F.d) + F.dive * H * .05 + Math.sin(G.t * 3) * 3; F.run = F.ten > .6 ? F.dir : null;
+    F.y = lerp(this.lo, farY(), F.d) + F.dive * H * .05 + Math.sin(G.t * 3) * 3; F.run = F.ten > .6 ? F.dir : null;
     if (this.say_ && (this.say_.t += dt) > .7) this.say_ = null;
     if (!this.clock) { if ((this.intro -= dt) <= 0) this.go(); return; }
     const t = this.clock.time(); this.now = t;
@@ -119,12 +119,13 @@ const B = {
     $("#re").onclick = () => { Sound.play("start"); hush(); s.classList.remove("on"); if (twice) return startTrip(); Object.assign(p, { x: R(.25, .75) * W, y: lerp(farY(), nearY(), R(.15, .7)), in: 0, calm: 0 }); G.pool.push(p); G.F = null; toAim(p); };
   },
   rank: n => n >= 90 ? "S" : n >= 75 ? "A" : "B",
-  card(sc) { const c = [["なげる", sc.cast, 20], ["Hit!", sc.hit, 20], ["リズム", Math.round(sc.beat), 60]]; if (sc.bait) c.unshift(["えさ", sc.bait, 5]); return `<div class="sc">${c.map(([n, v, m]) => `<span><small>${n}</small><b>${v}</b><i>/ ${m}</i></span>`).join("")}<span class="sum"><small>ごうけい</small><b>${sc.total}</b><i>てん</i></span></div>`; },
+  card(sc) { const c = [["なげる", sc.cast, 20], ["Hit!", sc.hit, 20], ["リズム", Math.round(sc.beat), 60]]; return `<div class="sc">${c.map(([n, v, m]) => `<span><small>${n}</small><b>${v}</b><i>/ ${m}</i></span>`).join("")}<span class="sum"><small>ごうけい</small><b>${sc.total}</b><i>てん</i></span></div>`; },
   stop() { Sound.battleEnd(); this.clock = null; this.charging = false; this.glow = -1; $("#pads").hidden = true; $("#cast").hidden = true; $("#cast").classList.remove("on"); $("#hud").classList.remove("on"); $$("#pads .pad").forEach(b => b.classList.remove("nx", "on")); $("#cue").style.top = ""; },
 
   /* ---- 描く ---- */
   COL: ["#4f8fe0", "#3fa564", "#ef9a25", "#e4573d"], ROT: [Math.PI, Math.PI / 2, -Math.PI / 2, 0],      // ← ↓ ↑ →
-  fitUi() { const c = $("#cast"), h = $("#hud"); this.gy = c.hidden ? this.gy : c.getBoundingClientRect().top - 40; this.r = clamp(S() * .075, 24, 46); const on = h.classList.contains("on"); if (on) this.ly = h.getBoundingClientRect().bottom + this.r + 12; $("#cue").style.top = on ? this.ly + this.r + 22 + "px" : ""; this.sp = null; },
+  fitUi() { const c = $("#cast"), h = $("#hud"); this.gy = c.hidden ? this.gy : c.getBoundingClientRect().top - 40; this.r = clamp(S() * .075, 24, 46); const on = h.classList.contains("on"); if (on) this.ly = h.getBoundingClientRect().bottom + this.r + 12; $("#cue").style.top = on ? this.ly + this.r + 22 + "px" : ""; this.sp = null;
+    const d = $("#pads"), b = d.hidden ? null : d.getBoundingClientRect(); this.lo = b && b.left < W / 2 ? clamp(b.top - S() * .1, farY() + 40, nearY()) : nearY(); },      // ボタンが まんなかにある画面では、魚を その上までに
   sprites() {
     if (this.sp) return this.sp; const r = this.r, w = Math.ceil(r * 2 + 8);
     return this.sp = [0, 1, 2, 3].map(d => { const c = document.createElement("canvas"); c.width = c.height = w * Q; const x = c.getContext("2d"); x.scale(Q, Q); x.translate(w / 2, w / 2); x.fillStyle = this.COL[d]; x.strokeStyle = "#fff"; x.lineWidth = 4; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); x.stroke(); x.rotate(this.ROT[d]); x.fillStyle = "#fff"; x.beginPath(); [[.62, 0], [.02, -.56], [.02, -.22], [-.56, -.22], [-.56, .22], [.02, .22], [.02, .56]].forEach(([a, b]) => x.lineTo(a * r, b * r)); x.fill(); return Object.assign(c, { w }); });
