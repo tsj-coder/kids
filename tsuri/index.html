@@ -260,7 +260,7 @@ const BGS = {}; let BG = null;
 const asp = f => { const im = IMG[f.id]; return im ? im.height / im.width : .4; };
 const slim = f => Math.min(1, .8 / asp(f));            // たてに長い生き物は、そのぶん はばを せまく
 function loadPlace(id) {
-  const ids = FISH.filter(f => f.at === id || (f.home === id && !young())).map(f => f.id); Object.keys(wait).forEach(k => { if (!ids.includes(k)) { forget(IMG[k]); forget(SHADOW[k]); delete wait[k]; delete IMG[k]; delete SHADOW[k]; } });
+  const ids = FISH.filter(f => f.at === id || (f.home === id && (!young() || recOf(f)))).map(f => f.id); Object.keys(wait).forEach(k => { if (!ids.includes(k)) { forget(IMG[k]); forget(SHADOW[k]); delete wait[k]; delete IMG[k]; delete SHADOW[k]; } });
   if (id !== "rare" && !BGS[id]) { BGS[id] = new Image(); BGS[id].src = `img/bg-${id}.webp`; } if (BGS[id]) BG = BGS[id];
   const bg = BG; return Promise.race([Promise.all([...ids.map(load), new Promise(ok => { if (bg.complete) ok(); else bg.onload = bg.onerror = ok; })]), new Promise(ok => setTimeout(ok, 9000))]);
 }
@@ -608,7 +608,7 @@ function startTank() {
   tank.on = true; tabs($("#ttabs"), startTank); fitTank(); tank.fish = []; const at = tab; loadPlace(at).then(() => { if (tank.on && tab === at) fillTank(); });
 }
 function fillTank() {
-  const ids = inPlace(tab).filter(recOf).map(f => f.id);
+  const ids = FISH.filter(f => (f.at === tab || f.home === tab) && recOf(f)).map(f => f.id);      // まぼろしは、「まぼろし」と つった場所の 両方で およぐ
   tank.fish = ids.map((id, i) => { const f = byId(id), cm = recOf(f).max * f.unit; return { f, len: Math.min(tank.w, tank.h * 1.1) * grow(cm, .14, .28, .05) * slim(f), x: R(.15, .85) * tank.w, y: lerp(.14, .8, (i + .5) / ids.length) * tank.h, dir: pick([-1, 1]), v: R(16, 34) * f.sp, ph: R(0, 6), dash: 0 }; });
   if (!ids.length) say("つった さかなが、ここで およぐよ"); drawTank(0);
 }
