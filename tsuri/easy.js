@@ -66,7 +66,7 @@ const K = {
     const p = this.hook, f = p.f, m = me(), old = m.got[f.id], boss = p === this.boss; this.hook = null; this.finger = null; this.got = { p, t: boss ? 1.6 : 1.1 };
     G.pool = G.pool.filter(q => q !== p);
     const n = boss ? f.n[1] : RI(f.n[0], f.n[1]);
-    m.got[f.id] = { n: (old ? old.n : 0) + 1, max: Math.max(old ? old.max : 0, n) }; m.seen[f.id] = 1; if (boss) m.rounds = (m.rounds || 0) + 1; save(); if (FAM) FAM.earn(2);
+    m.got[f.id] = { n: (old ? old.n : 0) + 1, max: Math.max(old ? old.max : 0, n) }; m.seen[f.id] = 1; if (boss) m.rounds = (m.rounds || 0) + 1; save(); if (FAM) FAM.earn(1, "", "tsuri");
     Sound.play("splash"); Haptic.buzz("long"); splash(p.mx, p.my, 22);
     if (boss) { this.isNew = !old; Sound.play("clear"); P.friend ? this.msg(`${f.kana}に あえた！`, `やったあ！ ${f.kana}に あえた！`) : this.msg("おおものが つれた！", "やったあ！ おおものが つれた！"); return; }
     if (f === this.odai) { this.n++; this.card(); Sound.play("ok"); this.msg(`${f.kana} ${this.n}${unitWord(f)}め！`, `やった！ ${(P.friend ? ["いっとう", "にとう", "さんとう", "よんとう", "ごとう"] : ["いっぴき", "にひき", "さんびき", "よんひき", "ごひき"])[this.n - 1]}！`); }

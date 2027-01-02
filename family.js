@@ -128,14 +128,18 @@ window.Family = (() => {
     Object.values(by).forEach(d => Object.entries(d).forEach(([k, v]) => r[k] = r[k] ? [r[k][0] + v[0], Math.max(r[k][1], v[1])] : v));
     Object.values(r).forEach(v => v[0] = Math.min(v[0], v[1])); return r;
   }
-  /* あそんで もらう。key を渡すと、同じものは1日1回。もらえた数を返す */
-  function earn(n, key) {
+  /* あそんで もらう。key を渡すと、同じものは1日1回。part を渡すと、その遊びだけの1日の上限（PART）も見る（端末ごとに数える）。もらえた数を返す */
+  const PART = { tsuri: 6 };
+  function earn(n, key, part) {
     if (!who) return 0;
     const d = today(), c = { d: {}, ...get(keyOf("coin", who), {}) }; if (!c.t || c.t.day !== d) c.t = { day: d, keys: {} };
     if (key && c.t.keys[key]) return 0;
-    const lim = cap(), had = (days(who)[d] || [0])[0], got = Math.max(0, Math.min(n, lim - had));
+    const p = c.t.part = c.t.part || {}, used = p[part] || 0, room = part ? PART[part] - used : n;
+    const lim = cap(), had = (days(who)[d] || [0])[0], got = Math.max(0, Math.min(n, lim - had, room));
+    if (part) p[part] = used + got;
     if (got) { const o = c.d[d] || [0, 0]; c.d[d] = [o[0] + got, Math.max(o[1], lim)]; if (key) c.t.keys[key] = 1; toast(`<img src="${BASE}item/coin.webp" alt="コイン">＋${got}`); }
     if (had + got >= lim && !c.t.full) { c.t.full = 1; setTimeout(() => toast("きょうの コインは ここまで。また あした！", 1), got ? 1900 : 0); }
+    else if (part && p[part] >= PART[part] && !p[part + "-end"]) { p[part + "-end"] = 1; setTimeout(() => toast("つりの コインは ここまで。かずや もじでも もらえるよ！", 1), got ? 1900 : 0); }
     put(keyOf("coin", who), c); if (got) touch(); return got;
   }
   function putAsk(w, id, rec) { const q = get(keyOf("ask", w), {}); q[id] = further(q[id], cleanAsk(rec)); put(keyOf("ask", w), q); touch(); }
